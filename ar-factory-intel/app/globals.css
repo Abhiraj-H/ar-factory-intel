@@ -712,7 +712,7 @@ html.scanning body { height: 100%; overflow: hidden; background: transparent; }
 .scan-tracking { display: inline-flex; align-items: center; gap: 6px; }
 .scan-tracking[data-lost] { color: var(--amber-ink); }
 .sheet-actions { display: flex; align-items: center; gap: 8px; padding: 10px 14px 14px; }
-.sheet-actions .button { flex: 1 1 auto; }
+.sheet-actions .button { flex: 1 1 0; min-width: 0; padding: 0 8px; }
 .fault-menu { display: grid; gap: 6px; padding: 0 14px 14px; }
 .fault-menu .button { justify-content: flex-start; }
 

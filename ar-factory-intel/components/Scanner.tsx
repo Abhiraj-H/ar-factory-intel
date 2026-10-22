@@ -11,7 +11,7 @@ import { PLANT_MARKER_ID, markerTargets } from "@/lib/markers";
 import { specFor } from "@/lib/plant";
 import { ATTENTION_RISK, CRITICAL_RISK, TEMPERATURE_LIMIT, VIBRATION_LIMIT } from "@/lib/risk";
 import { useMachine, usePlant, useRepairGuide } from "@/lib/sim/store";
-import { keepTrackerOrientation, preferFourByThreeCamera } from "@/lib/twin/arjs";
+import { requestCameraInPageOrientation, tuneArSession } from "@/lib/twin/arjs";
 import { useAFrame } from "@/lib/twin/useAFrame";
 
 type CameraState = "requesting" | "ready" | "denied" | "unavailable" | "insecure";
@@ -23,6 +23,9 @@ const AR_SETTINGS = [
   "matrixCodeType: 3x3_PARITY65",
   "cameraParametersUrl: /vendor/camera_para.dat",
   "patternRatio: 0.5",
+  // Sharper picture on screen; the tracker still works on a 640x480 copy.
+  "sourceWidth: 1280",
+  "sourceHeight: 960",
 ].join("; ");
 
 function stopCamera() {
@@ -55,7 +58,7 @@ export function Scanner() {
     if (!window.isSecureContext) return setCamera("insecure");
     if (!navigator.mediaDevices?.getUserMedia) return setCamera("unavailable");
     setCamera("requesting");
-    preferFourByThreeCamera();
+    requestCameraInPageOrientation();
     try {
       // Ask once up front so the browser prompt appears over our explanation, not a black screen.
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
@@ -89,9 +92,9 @@ export function Scanner() {
     scene.addEventListener("markerFound", onFound);
     scene.addEventListener("markerLost", onLost);
     scene.addEventListener("machine-selected", onPicked);
-    const stopOrientationSync = keepTrackerOrientation(scene);
+    const stopTuning = tuneArSession(scene);
     return () => {
-      stopOrientationSync();
+      stopTuning();
       scene.removeEventListener("markerFound", onFound);
       scene.removeEventListener("markerLost", onLost);
       scene.removeEventListener("machine-selected", onPicked);

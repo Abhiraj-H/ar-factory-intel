@@ -76,7 +76,7 @@ export function RepairPanel({ machine, compact = false }: { machine: MachineSnap
     const button = (
       <button
         type="button"
-        className={`button ${needed ? "button-alarm" : "button-quiet"}`}
+        className={`button ${needed ? "button-alarm" : "button-quiet"}${compact ? " button-small" : ""}`}
         disabled={elsewhere || (machine.state === "maintenance" && machine.serviceSecondsLeft !== null)}
         onClick={() => {
           setJustFinished(false);
