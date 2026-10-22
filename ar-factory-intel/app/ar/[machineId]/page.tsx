@@ -1,5 +1,6 @@
-import { ARExperience } from "@/components/ARExperience";
+import { redirect } from "next/navigation";
 
-export default function ARPage({ params }: { params: { machineId: string } }) {
-  return <ARExperience machineId={decodeURIComponent(params.machineId)} />;
+// Older links pointed at one scanner per machine; the scanner now recognises every tag.
+export default function LegacyScannerPage() {
+  redirect("/scan");
 }

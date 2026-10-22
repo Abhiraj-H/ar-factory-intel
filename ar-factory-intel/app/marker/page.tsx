@@ -1,37 +1,32 @@
-import Link from "next/link";
-import machineData from "@/lib/machines.json";
-import type { Machine } from "@/lib/types";
+import type { Metadata } from "next";
+import { AssetTag } from "@/components/AssetTag";
+import { PrintButton } from "@/components/PrintButton";
+import { SiteHeader } from "@/components/SiteHeader";
+import { markerTargets } from "@/lib/markers";
 
-const machines = machineData as Machine[];
+export const metadata: Metadata = { title: "Asset tags" };
 
-export default function MarkerGalleryPage() {
+export default function AssetTagsPage() {
   return (
-    <main className="marker-page marker-gallery-page">
-      <div className="marker-actions">
-        <Link href="/" className="text-link">Back to fleet</Link>
-        <span className="print-button">Print from browser menu</span>
-      </div>
-      <header className="marker-gallery-header">
-        <p className="eyebrow">Unique AR tracking targets</p>
-        <h1>Machine marker library</h1>
-        <p>Each demo machine has its own tracking pattern. Open one marker on a second screen or print it, then launch that machine&apos;s scanner.</p>
-      </header>
-      <section className="marker-grid">
-        {machines.map((machine) => (
-          <article className="marker-card" key={machine.machineId}>
-            <img src={`/markers/${machine.machineId}.svg`} alt={`${machine.machineId} AR marker`} />
-            <div>
-              <span>{machine.line}</span>
-              <h2>{machine.name}</h2>
-              <strong>{machine.machineId}</strong>
-            </div>
-            <div className="marker-card-actions">
-              <Link href={`/marker/${machine.machineId}`}>Open marker</Link>
-              <Link href={`/ar/${machine.machineId}`}>Scan in AR</Link>
-            </div>
-          </article>
-        ))}
-      </section>
-    </main>
+    <>
+      <SiteHeader current="tags" />
+      <main className="tags-page">
+        <div className="tags-intro">
+          <div>
+            <h1>Asset tags</h1>
+            <p>
+              One tag per machine, plus the plant tag that shows the whole floor. Print at 100% scale, or open a tag full size on a
+              second screen. The scanner recognises all nine at once; keep the whole black square flat and in view.
+            </p>
+          </div>
+          <PrintButton>Print all tags</PrintButton>
+        </div>
+        <div className="tag-grid">
+          {markerTargets.map((target) => (
+            <AssetTag key={target.targetId} targetId={target.targetId} links />
+          ))}
+        </div>
+      </main>
+    </>
   );
 }

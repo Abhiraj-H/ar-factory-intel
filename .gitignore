@@ -25,3 +25,8 @@
 **/npm-debug.log*
 **/yarn-debug.log*
 **/yarn-error.log*
+
+# Design review captures (regenerated on demand)
+.impeccable/review/
+.impeccable/build/
+.impeccable/questions/

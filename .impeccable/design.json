@@ -1,0 +1,615 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-22T11:59:00.327870+00:00",
+  "title": "Design System: ForgeSight",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Machine-Grey Ground",
+        "canonical": "#cfd2cc",
+        "tonalRamp": [
+          "#0a0c09",
+          "#242621",
+          "#40433e",
+          "#60625d",
+          "#81837e",
+          "#a3a6a0",
+          "#c7cac4",
+          "#edefeb"
+        ]
+      },
+      "ground-deep": {
+        "role": "neutral",
+        "displayName": "Deep Ground",
+        "canonical": "#c2c6bf",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232621",
+          "#40433d",
+          "#5f635c",
+          "#80847d",
+          "#a3a6a0",
+          "#c7cbc4",
+          "#edefeb"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Aluminium Plate",
+        "canonical": "#e4e6e1",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242622",
+          "#41433f",
+          "#60625e",
+          "#81837f",
+          "#a4a6a1",
+          "#c8cac5",
+          "#eeefec"
+        ]
+      },
+      "plate-hi": {
+        "role": "neutral",
+        "displayName": "Plate Highlight",
+        "canonical": "#eff1ec",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242622",
+          "#41433f",
+          "#60625e",
+          "#81837f",
+          "#a4a6a1",
+          "#c8cac5",
+          "#eeefec"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Recess Well",
+        "canonical": "#c3c7c1",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232622",
+          "#40433e",
+          "#5f625d",
+          "#80847e",
+          "#a2a6a1",
+          "#c6cbc4",
+          "#edefec"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Plate Edge",
+        "canonical": "#8b908a",
+        "tonalRamp": [
+          "#0a0c09",
+          "#222622",
+          "#3f433e",
+          "#5e635d",
+          "#7f847e",
+          "#a2a7a1",
+          "#c6cbc4",
+          "#ecefec"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#b6bab4",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232622",
+          "#40433e",
+          "#5f625d",
+          "#80847e",
+          "#a2a6a0",
+          "#c6cbc4",
+          "#edefec"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Etched Ink",
+        "canonical": "#1b1d1c",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232625",
+          "#404341",
+          "#5f6261",
+          "#808382",
+          "#a3a6a4",
+          "#c7cac8",
+          "#edefee"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#3d413f",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222624",
+          "#3f4341",
+          "#5e6260",
+          "#7f8381",
+          "#a2a6a4",
+          "#c6cac8",
+          "#ecefee"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Stamp Grey",
+        "canonical": "#565b57",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222623",
+          "#3f4340",
+          "#5e635f",
+          "#7f8480",
+          "#a1a7a2",
+          "#c5cbc6",
+          "#ecefed"
+        ]
+      },
+      "basalt": {
+        "role": "secondary",
+        "displayName": "Header Basalt",
+        "canonical": "#383c3b",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222625",
+          "#3f4342",
+          "#5e6261",
+          "#7f8382",
+          "#a1a6a5",
+          "#c5cac9",
+          "#ecefee"
+        ]
+      },
+      "basalt-deep": {
+        "role": "secondary",
+        "displayName": "Deep Basalt",
+        "canonical": "#2b2f2e",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222625",
+          "#3f4342",
+          "#5e6261",
+          "#7f8382",
+          "#a1a6a5",
+          "#c5cac9",
+          "#ecefee"
+        ]
+      },
+      "basalt-ink": {
+        "role": "secondary",
+        "displayName": "Basalt Ink",
+        "canonical": "#eceee9",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242622",
+          "#41433f",
+          "#60625e",
+          "#81837f",
+          "#a4a6a1",
+          "#c8cac5",
+          "#eeefec"
+        ]
+      },
+      "basalt-muted": {
+        "role": "secondary",
+        "displayName": "Basalt Muted",
+        "canonical": "#adb3ae",
+        "tonalRamp": [
+          "#090c0a",
+          "#222623",
+          "#3e433f",
+          "#5d635e",
+          "#7e847f",
+          "#a1a7a2",
+          "#c5cbc6",
+          "#ecf0ec"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Safety Red",
+        "canonical": "#c4301c",
+        "tonalRamp": [
+          "#2c0000",
+          "#640000",
+          "#8b0000",
+          "#b31b05",
+          "#dc4833",
+          "#ff6e57",
+          "#ff947a",
+          "#ffd2c0"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Readable Red",
+        "canonical": "#a3271a",
+        "tonalRamp": [
+          "#280000",
+          "#5d0000",
+          "#830000",
+          "#aa2e21",
+          "#d25443",
+          "#fa7865",
+          "#ff9d88",
+          "#ffd7c8"
+        ]
+      },
+      "red-wash": {
+        "role": "tertiary",
+        "displayName": "Red Wash",
+        "canonical": "#ecd5cf",
+        "tonalRamp": [
+          "#110907",
+          "#31201c",
+          "#4f3d38",
+          "#705c57",
+          "#927d78",
+          "#b59f9a",
+          "#dac3be",
+          "#f9ebe7"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Safety Yellow",
+        "canonical": "#e0a40f",
+        "tonalRamp": [
+          "#1d0300",
+          "#471100",
+          "#693200",
+          "#8c5400",
+          "#b07600",
+          "#d59900",
+          "#fbbe3d",
+          "#ffe9a7"
+        ]
+      },
+      "amber-ink": {
+        "role": "tertiary",
+        "displayName": "Amber Ink",
+        "canonical": "#7d5400",
+        "tonalRamp": [
+          "#190600",
+          "#3f1a00",
+          "#5f3800",
+          "#815808",
+          "#a57935",
+          "#c99c59",
+          "#efc17d",
+          "#ffeac2"
+        ]
+      },
+      "amber-wash": {
+        "role": "tertiary",
+        "displayName": "Amber Wash",
+        "canonical": "#ece0c2",
+        "tonalRamp": [
+          "#0f0a02",
+          "#2d240b",
+          "#4b4128",
+          "#6b6046",
+          "#8c8166",
+          "#b0a488",
+          "#d4c8ab",
+          "#f5eedc"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Run Green",
+        "canonical": "#2e7d3a",
+        "tonalRamp": [
+          "#001200",
+          "#003300",
+          "#00520e",
+          "#237431",
+          "#499652",
+          "#6cba74",
+          "#90e097",
+          "#cefdd1"
+        ]
+      },
+      "twin-body": {
+        "role": "neutral",
+        "displayName": "Machine Body Grey (RAL 7035-like)",
+        "canonical": "#c8cbc5",
+        "tonalRamp": [
+          "#0a0c09",
+          "#242621",
+          "#40433e",
+          "#60625d",
+          "#81837e",
+          "#a3a6a0",
+          "#c7cac4",
+          "#edefeb"
+        ]
+      },
+      "twin-orange": {
+        "role": "tertiary",
+        "displayName": "Robot Orange",
+        "canonical": "#d95f26",
+        "tonalRamp": [
+          "#280000",
+          "#5d0000",
+          "#830000",
+          "#aa3200",
+          "#d1581c",
+          "#f97c46",
+          "#ffa16b",
+          "#ffd9b9"
+        ]
+      },
+      "guide-yellow": {
+        "role": "tertiary",
+        "displayName": "Guide Yellow",
+        "canonical": "#ffc21a",
+        "tonalRamp": [
+          "#1d0200",
+          "#481000",
+          "#693200",
+          "#8c5400",
+          "#b07600",
+          "#d59a00",
+          "#fbbe0f",
+          "#ffea9e"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Plant-stat figures in the basalt header and the tags page title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Line headings, twin viewer caption, camera gate title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Machine names on plates, asset tags and the scan sheet."
+      },
+      "field-value": {
+        "displayName": "Field Value",
+        "purpose": "Readings in ruled plate fields; 1.125rem in the scan sheet."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, alarm text, steps; 60-66ch measure."
+      },
+      "label": {
+        "displayName": "Stamp",
+        "purpose": "Uppercase IDs, serials, tabs and severity bands, with an etched white lip on plate grounds."
+      },
+      "field-label": {
+        "displayName": "Field Label",
+        "purpose": "Uppercase dt labels inside ruled fields and stat cells."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate",
+        "value": "inset 0 1px 0 var(--plate-hi), 0 1px 2px rgba(20,22,21,0.14), 0 8px 18px -12px rgba(20,22,21,0.35)",
+        "purpose": "Every plate at rest: bolted, not floating."
+      },
+      {
+        "name": "critical-ring",
+        "value": "0 0 0 2px var(--red), 0 8px 18px -12px rgba(20,22,21,0.35)",
+        "purpose": "Plate with critical severity; border also red."
+      },
+      {
+        "name": "gauge-recess",
+        "value": "inset 0 1px 1px rgba(0,0,0,0.2)",
+        "purpose": "Recessed gauge track on plate grounds."
+      },
+      {
+        "name": "reticle-stroke",
+        "value": "0 0 0 1px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(0,0,0,0.35)",
+        "purpose": "Keeps the white reticle legible on any camera image."
+      },
+      {
+        "name": "etched-stamp",
+        "value": "text-shadow: 0 1px 0 rgba(255,255,255,0.55)",
+        "purpose": "Light lip under stamped lettering on plate grounds; none on basalt or white tags."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single exponential ease-out for all motion."
+      },
+      {
+        "name": "control-state",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Button background, border and colour changes."
+      },
+      {
+        "name": "sheet-rise",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Scan sheet rises 24px and fades in on tag lock; scan bar opacity."
+      },
+      {
+        "name": "lock-focus",
+        "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Radial vignette dims the camera view around the locked machine."
+      },
+      {
+        "name": "gauge-fill",
+        "value": "400ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Gauge fill scaleX; numbers tick without animation."
+      },
+      {
+        "name": "fault-lamp",
+        "value": "1s steps(2, jump-none) infinite",
+        "purpose": "Blinking red lamp square on a faulted state chip."
+      },
+      {
+        "name": "reticle-breathe",
+        "value": "2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Reticle inner 3x3 grid breathes between 0.35 and 1 opacity."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms",
+        "purpose": "prefers-reduced-motion clamps all animation and transition durations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "1180px"
+      },
+      {
+        "name": "mobile",
+        "value": "860px"
+      },
+      {
+        "name": "narrow-phone",
+        "value": "420px"
+      },
+      {
+        "name": "print",
+        "value": "A4, 12mm margin"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled blunt action; hover deepens to black.",
+      "html": "<button class=\"ds-button ds-button-primary\">Open twin</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:2px;font:600 0.9375rem/1 Barlow,Arial,sans-serif;cursor:pointer;transition:background-color 180ms cubic-bezier(0.16,1,0.3,1),border-color 180ms cubic-bezier(0.16,1,0.3,1),color 180ms cubic-bezier(0.16,1,0.3,1)}.ds-button:focus-visible{outline:2px solid #1b1d1c;outline-offset:2px}.ds-button-primary{background:#1b1d1c;color:#eff1ec}.ds-button-primary:hover{background:#000}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Edge-stroked secondary action.",
+      "html": "<button class=\"ds-button-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z\"/></svg>Asset tags</button>",
+      "css": ".ds-button-quiet{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid #8b908a;border-radius:2px;background:transparent;color:#1b1d1c;font:600 0.9375rem/1 Barlow,Arial,sans-serif;cursor:pointer;transition:background-color 180ms cubic-bezier(0.16,1,0.3,1),border-color 180ms cubic-bezier(0.16,1,0.3,1)}.ds-button-quiet:hover{background:#eff1ec;border-color:#565b57}.ds-button-quiet:focus-visible{outline:2px solid #1b1d1c;outline-offset:2px}"
+    },
+    {
+      "name": "Alarm Button",
+      "kind": "button",
+      "refersTo": "button-alarm",
+      "description": "Red action used only for fault simulation.",
+      "html": "<button class=\"ds-button-alarm\">Simulate overheat</button>",
+      "css": ".ds-button-alarm{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:2px;background:#c4301c;color:#fff;font:600 0.9375rem/1 Barlow,Arial,sans-serif;cursor:pointer;transition:background-color 180ms cubic-bezier(0.16,1,0.3,1)}.ds-button-alarm:hover{background:#a3271a}.ds-button-alarm:focus-visible{outline:2px solid #1b1d1c;outline-offset:2px}"
+    },
+    {
+      "name": "State Chip",
+      "kind": "chip",
+      "refersTo": "state-chip",
+      "description": "Stamped machine state with a square lamp; fault blinks red.",
+      "html": "<span class=\"ds-chip\"><i></i>Running</span> <span class=\"ds-chip ds-chip-fault\"><i></i>Fault</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border:1px solid #b6bab4;border-radius:2px;background:#eff1ec;font:600 0.75rem/1.2 'Barlow Semi Condensed','Arial Narrow',sans-serif;letter-spacing:0.05em;text-transform:uppercase;color:#3d413f}.ds-chip i{width:8px;height:8px;background:#2e7d3a}.ds-chip-fault{border-color:#c4301c;color:#a3271a}.ds-chip-fault i{background:#c4301c;animation:ds-lamp 1s steps(2,jump-none) infinite}@keyframes ds-lamp{50%{opacity:0.2}}"
+    },
+    {
+      "name": "Machine Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "Riveted asset plate: severity band, name, stamped ID, chip, ruled fields with gauges.",
+      "html": "<article class=\"ds-plate\"><p class=\"ds-band\">Fault · over-temperature</p><header class=\"ds-head\"><div><h3>Laser Cutter</h3><p class=\"ds-stamp\">MACHINE-03 · FL-3015 6KW</p></div></header><dl class=\"ds-fields\"><div class=\"ds-field\"><dt>Temperature</dt><dd class=\"ds-alarm\">96.1 °C</dd><span class=\"ds-gauge ds-over\"><i style=\"transform:scaleX(0.84)\"></i><b style=\"left:69%\"></b></span></div><div class=\"ds-field\"><dt>Vibration</dt><dd>1.8 mm/s</dd><span class=\"ds-gauge\"><i style=\"transform:scaleX(0.22)\"></i><b style=\"left:50%\"></b></span></div></dl></article>",
+      "css": ".ds-plate{position:relative;max-width:360px;background:#e4e6e1;border:1px solid #c4301c;border-radius:2px;box-shadow:0 0 0 2px #c4301c,0 8px 18px -12px rgba(20,22,21,0.35);font-family:Barlow,Arial,sans-serif;color:#1b1d1c;font-variant-numeric:tabular-nums}.ds-band{margin:-1px -1px 0;padding:10px 20px;background:#c4301c;color:#fff;font:600 0.8125rem/1.3 'Barlow Semi Condensed',sans-serif;letter-spacing:0.04em;text-transform:uppercase;border-radius:2px 2px 0 0}.ds-head{padding:16px 20px 14px}.ds-head h3{margin:0;font:600 1.25rem/1.15 Barlow,sans-serif}.ds-stamp{margin:4px 0 0;font:600 0.8125rem/1.3 'Barlow Semi Condensed',sans-serif;letter-spacing:0.05em;text-transform:uppercase;color:#565b57;text-shadow:0 1px 0 rgba(255,255,255,0.55)}.ds-fields{display:grid;grid-template-columns:1fr 1fr;margin:0;border-top:1px solid #b6bab4}.ds-field{padding:10px 20px 14px;border-bottom:1px solid #b6bab4}.ds-field:first-child{border-right:1px solid #b6bab4}.ds-field dt{font:600 0.75rem/1.3 'Barlow Semi Condensed',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#565b57}.ds-field dd{margin:2px 0 0;font:600 1.375rem/1.2 Barlow,sans-serif;letter-spacing:-0.01em}.ds-field dd.ds-alarm{color:#a3271a}.ds-gauge{position:relative;display:block;height:6px;margin-top:8px;background:#c3c7c1;box-shadow:inset 0 1px 1px rgba(0,0,0,0.2)}.ds-gauge i{position:absolute;inset:0;background:#3d413f;transform-origin:left center;transition:transform 400ms cubic-bezier(0.16,1,0.3,1)}.ds-gauge b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#c4301c}.ds-gauge.ds-over i{background:#c4301c}.ds-gauge.ds-over b{width:4px;margin-left:-2px;background:#1b1d1c}"
+    },
+    {
+      "name": "Severity Bands",
+      "kind": "custom",
+      "refersTo": "plate-band-warning",
+      "description": "Band thickness follows severity: service 4px, warning 6px, critical 10px padding.",
+      "html": "<div class=\"ds-bands\"><p class=\"ds-sb ds-service\">Planned maintenance</p><p class=\"ds-sb ds-warning\">Failure risk 54%, schedule service</p><p class=\"ds-sb ds-critical\">Fault · coolant flow lost</p></div>",
+      "css": ".ds-bands{display:grid;gap:12px;max-width:360px}.ds-sb{margin:0;padding:4px 20px;font:600 0.8125rem/1.3 'Barlow Semi Condensed',sans-serif;letter-spacing:0.04em;text-transform:uppercase;border-radius:2px 2px 0 0}.ds-service{background:#383c3b;color:#eceee9}.ds-warning{padding-block:6px;background:#e0a40f;color:#1b1d1c}.ds-critical{padding-block:10px;background:#c4301c;color:#fff}"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "refersTo": "site-header",
+      "description": "Basalt header plate with brand mark, stamped plant and nav.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 6 6\" shape-rendering=\"crispEdges\"><path d=\"M0 0h6v6H0z M1.5 1.5v3h3v-3z\" fill=\"currentColor\" fill-rule=\"evenodd\"/><path d=\"M1.5 1.5h1v1h-1z M1.5 3.5h1v1h-1z M3.5 2.5h1v1h-1z M2.5 3.5h1v1h-1z\" fill=\"currentColor\"/></svg>ForgeSight</span><span class=\"ds-plant\">Plant 04 <b>Pune</b></span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Plant board</a><a href=\"#\">Digital twin</a><a href=\"#\">Asset tags</a></nav></header>",
+      "css": ".ds-header{display:flex;align-items:center;gap:28px;min-height:64px;padding:0 32px;background:#383c3b;color:#eceee9;border-bottom:1px solid #2b2f2e;font-family:Barlow,Arial,sans-serif}.ds-brand{display:inline-flex;align-items:center;gap:10px;font:700 1.25rem/1 Barlow,sans-serif;letter-spacing:0.01em}.ds-plant{font:600 0.8125rem/1 'Barlow Semi Condensed',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#adb3ae}.ds-plant b{margin-left:6px;color:#eceee9;font-weight:600}.ds-nav{display:flex;gap:4px;margin-left:auto}.ds-nav a{padding:8px 12px;border-radius:2px;font-weight:500;color:#adb3ae;text-decoration:none}.ds-nav a:hover{color:#eceee9;background:rgba(255,255,255,0.06)}.ds-nav a:focus-visible{outline:2px solid #eceee9;outline-offset:2px}.ds-nav a[aria-current=page]{color:#eceee9;box-shadow:inset 0 -2px 0 #eceee9}"
+    },
+    {
+      "name": "Twin Tabs",
+      "kind": "nav",
+      "refersTo": "twin-tab",
+      "description": "Stamped machine tabs with severity squares; active is ink.",
+      "html": "<nav class=\"ds-tabs\"><a href=\"#\" aria-current=\"page\"><i></i>Plant</a><a href=\"#\"><i class=\"ds-crit\"></i>03 Laser Cutter</a><a href=\"#\"><i class=\"ds-warn\"></i>06 Injection Molder</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:6px}.ds-tabs a{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #8b908a;border-radius:2px;background:#e4e6e1;font:600 0.8125rem/1.2 'Barlow Semi Condensed',sans-serif;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;color:#3d413f}.ds-tabs a:hover{background:#eff1ec;color:#1b1d1c}.ds-tabs a:focus-visible{outline:2px solid #1b1d1c;outline-offset:2px}.ds-tabs a[aria-current=page]{background:#1b1d1c;border-color:#1b1d1c;color:#eff1ec}.ds-tabs i{width:8px;height:8px}.ds-tabs i.ds-crit{background:#c4301c}.ds-tabs i.ds-warn{background:#e0a40f}"
+    },
+    {
+      "name": "Asset Tag",
+      "kind": "card",
+      "refersTo": "asset-tag",
+      "description": "Printable white tag: ink head bar, square marker, ruled body.",
+      "html": "<article class=\"ds-tag\"><div class=\"ds-tag-head\"><span>ForgeSight</span><span>MACHINE-03</span></div><div class=\"ds-tag-marker\"></div><div class=\"ds-tag-body\"><h2>Laser Cutter</h2><dl><dt>Line</dt><dd>A</dd><dt>S/N</dt><dd>FS-2011-0263</dd></dl></div></article>",
+      "css": ".ds-tag{width:240px;background:#fff;border:1px solid #1b1d1c;border-radius:2px;font-family:Barlow,Arial,sans-serif;color:#1b1d1c}.ds-tag-head{display:flex;justify-content:space-between;padding:8px 12px;background:#1b1d1c;color:#fff;font:700 0.8125rem/1 'Barlow Semi Condensed',sans-serif;letter-spacing:0.08em;text-transform:uppercase;print-color-adjust:exact}.ds-tag-marker{aspect-ratio:1;margin:16px;border:28px solid #1b1d1c;background:linear-gradient(#1b1d1c,#1b1d1c) 0 0/33.3% 33.3% no-repeat,linear-gradient(#1b1d1c,#1b1d1c) 100% 50%/33.3% 33.3% no-repeat,linear-gradient(#1b1d1c,#1b1d1c) 50% 100%/33.3% 33.3% no-repeat}.ds-tag-body{padding:4px 14px 12px;border-top:1px solid #1b1d1c}.ds-tag-body h2{margin:0;font:600 1.25rem/1.2 Barlow,sans-serif}.ds-tag-body dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 0;font-size:0.875rem}.ds-tag-body dt{font:600 0.75rem/1.5 'Barlow Semi Condensed',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#565b57}.ds-tag-body dd{margin:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Asset Plate",
+    "overview": "ForgeSight is a wall of riveted rating plates. Every machine gets an anodised aluminium plate on a light machine-grey ground. Its name is etched in near-black Barlow, and its ID, model and serial are stamped in semi-condensed capitals. Readings sit in ruled label/value fields, the way a rating plate rules off power, year and serial. The printed AR tag is the same plate in paper form. The same plate is drawn onto a canvas and floats over the 3D twin, so the board, the phone sheet and the AR label all speak one language.\n\nThe ground is quiet so that state can be loud. Safety red and safety yellow appear only when there is something to report, and the band they paint across the top of a plate gets thicker as severity rises. A healthy plant reads as a calm field of grey plates with green lamp squares. When one plate fails, it carries a fat red band and a red outline ring, and nothing else on the screen competes with it. Density is high: five gauged fields per plate and eight plates over three lines, all on one board. Every one of those figures is set with tabular numerals.\n\nThe system refuses the dark neon SCADA dashboard with glass and glow, and it refuses the white SaaS KPI-tile template. Corners are square or 2px. Depth comes from the physical plate (an edge stroke, an inset highlight lip, a short drop shadow), never from blur or luminous colour.",
+    "keyCharacteristics": [
+      "Light machine-grey ground (`ground`) with slightly lighter aluminium plates (`plate`) and a basalt header plate.",
+      "Barlow for names and values, Barlow Semi Condensed uppercase \"stamps\" for IDs, serials and field labels.",
+      "Ruled field grids with 1px hairline rules (`rule`), two columns, and a full-width last field.",
+      "A severity band whose thickness encodes severity, backed by icons, blinking lamps and thickened ticks, so state is never shown by colour alone.",
+      "2px corners everywhere; four fixing-hole rivets on board plates.",
+      "One exponential ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) for all motion."
+    ],
+    "rules": [
+      {
+        "name": "The State-Only Colour Rule",
+        "body": "Red, yellow and green appear only to report machine or plant state. No decorative accent exists. A healthy plate is grey, ink and one green square.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Colour-Alone Rule",
+        "body": "Every severity signal carries a second channel. Bands carry an icon and text. The fault lamp blinks. The maintenance lamp is hatched. A gauge past its limit thickens its limit tick from 2px to 4px, and a critical plate gets a 2px outline ring.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stamp Follows Rule",
+        "body": "A stamp line identifies what sits above it. It goes under or beside its heading (name, then `MACHINE-03 · FL-3015 6KW`), never above as a kicker or eyebrow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figure Rule",
+        "body": "All numerals are tabular. Live values update in place, without number-roll animation.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bolted Plate Rule",
+        "body": "Shadows never respond to hover or lift a plate. State changes the band, the border ring and the fills, never the elevation.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every machine on a plate in this order: severity band, name, stamped ID, state chip, ruled fields, stamped serial foot.",
+      "Do encode severity by band thickness (4px service, 6px warning, 10px critical padding) and pair every colour signal with an icon, a blink, hatching or a thickened tick.",
+      "Do set IDs, serials, field labels and tabs in Barlow Semi Condensed 600 uppercase at 0.04–0.08em, directly under or beside what they identify.",
+      "Do keep all figures tabular and let values tick in place.",
+      "Do use the single system ease for all motion and keep durations between 180ms and 400ms.",
+      "Do draw 3D-world labels with the plate fonts and plate anatomy so the AR world and the board match."
+    ],
+    "donts": [
+      "Don't use red, amber or green for decoration, branding or emphasis. They are reserved for state.",
+      "Don't use gradient fills, glow, glass or blur on surfaces. The only gradients in the system are physical: rivet holes, maintenance hatching, and the lock vignette that dims the camera.",
+      "Don't round corners beyond 2px, or draw status lamps as dots.",
+      "Don't place a stamped line above a heading as a kicker or eyebrow.",
+      "Don't lift plates on hover or add elevation as a state signal.",
+      "Don't add a dark-mode SCADA treatment or white KPI tiles. The ground is always machine grey and the header is always basalt."
+    ]
+  }
+}

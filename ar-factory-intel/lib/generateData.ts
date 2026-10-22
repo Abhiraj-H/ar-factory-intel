@@ -1,4 +1,5 @@
-import type { HistoryPoint, Machine, MachineStatus } from "./types";
+import { calculateFailureProbability, clamp, statusFromProbability } from "./risk";
+import type { HistoryPoint, Machine } from "./types";
 
 const machineTypes = [
   "CNC Mill",
@@ -10,31 +11,6 @@ const machineTypes = [
   "Lathe Station",
   "Welding Robot",
 ];
-
-const clamp = (value: number, min = 0, max = 1) =>
-  Math.min(max, Math.max(min, value));
-
-export function calculateFailureProbability(
-  temperature: number,
-  vibration: number,
-  oee: number,
-) {
-  const normalizedTemp = clamp((temperature - 45) / 50);
-  const normalizedVibration = clamp((vibration - 0.5) / 5.5);
-  return Number(
-    clamp(
-      0.4 * normalizedTemp +
-        0.3 * normalizedVibration +
-        0.3 * (1 - oee),
-    ).toFixed(2),
-  );
-}
-
-export function statusFromProbability(probability: number): MachineStatus {
-  if (probability >= 0.58) return "critical";
-  if (probability >= 0.35) return "attention";
-  return "healthy";
-}
 
 // Deterministic generator so demos remain stable across refreshes.
 export function generateMachines(count = 8): Machine[] {

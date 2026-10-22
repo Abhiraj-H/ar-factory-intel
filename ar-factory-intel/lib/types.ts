@@ -25,3 +25,14 @@ export type Machine = {
   lastMaintenance: string;
   history: HistoryPoint[];
 };
+
+export type LiveMetrics = Pick<
+  Machine,
+  | "temperature"
+  | "vibration"
+  | "production"
+  | "oee"
+  | "downtimeMinutes"
+  | "failureProbability"
+  | "status"
+>;

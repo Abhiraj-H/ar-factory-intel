@@ -1,28 +1,43 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import machineData from "@/lib/machines.json";
-import type { Machine } from "@/lib/types";
+import { ScanLine } from "lucide-react";
+import { AssetTag } from "@/components/AssetTag";
+import { PrintButton } from "@/components/PrintButton";
+import { SiteHeader } from "@/components/SiteHeader";
+import { markerTargets } from "@/lib/markers";
 
-const machines = machineData as Machine[];
+type Props = { params: { machineId: string } };
 
-export default function MachineMarkerPage({ params }: { params: { machineId: string } }) {
-  const machineId = decodeURIComponent(params.machineId).toUpperCase();
-  const machine = machines.find((item) => item.machineId === machineId);
-  if (!machine) notFound();
+const resolve = (id: string) => {
+  const targetId = decodeURIComponent(id).toUpperCase();
+  return markerTargets.some((target) => target.targetId === targetId) ? targetId : null;
+};
 
+export function generateStaticParams() {
+  return markerTargets.map((target) => ({ machineId: target.targetId }));
+}
+
+export function generateMetadata({ params }: Props): Metadata {
+  const targetId = resolve(params.machineId);
+  return targetId ? { title: `${targetId} tag` } : {};
+}
+
+export default function AssetTagPage({ params }: Props) {
+  const targetId = resolve(params.machineId);
+  if (!targetId) notFound();
   return (
-    <main className="marker-page">
-      <div className="marker-actions">
-        <Link href="/marker" className="text-link">All markers</Link>
-        <Link href={`/ar/${machine.machineId}`} className="print-button">Launch scanner</Link>
-      </div>
-      <section className="marker-sheet">
-        <p className="eyebrow">Unique machine target</p>
-        <h1>{machine.name}</h1>
-        <p>Display this complete square on another screen or print it. Keep the full black border visible while scanning.</p>
-        <img className="hiro-marker" src={`/markers/${machine.machineId}.svg`} alt={`${machine.machineId} augmented reality marker`} />
-        <div className="marker-label">FORGESIGHT / {machine.machineId} / {machine.line}</div>
-      </section>
-    </main>
+    <>
+      <SiteHeader current="tags" />
+      <main className="single-tag">
+        <AssetTag targetId={targetId} />
+        <div className="control-row">
+          <PrintButton>Print this tag</PrintButton>
+          <a className="button button-quiet" href="/scan">
+            <ScanLine size={18} aria-hidden="true" />
+            Open scanner
+          </a>
+        </div>
+      </main>
+    </>
   );
 }
