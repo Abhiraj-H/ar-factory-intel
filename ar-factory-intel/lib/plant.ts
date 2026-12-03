@@ -9,13 +9,21 @@ export type MachineKind =
   | "packer"
   | "molder"
   | "lathe"
-  | "welder";
+  | "welder"
+  | "brake"
+  | "compressor";
+
+/** Recorded sensor data that drives a machine instead of the simulator (see lib/recordings.ts). */
+export type RecordingId = "hydraulic" | "compressor";
 
 export type MachineSpec = {
   machineId: string;
   name: string;
-  line: LineId;
+  /** Production line, or null for a plant utility that makes no parts. */
+  line: LineId | null;
   kind: MachineKind;
+  /** When set, temperature and the second reading are replayed from a real recording. */
+  recording?: RecordingId;
   /** Ideal seconds per part at 100% speed. */
   cycleTime: number;
   /** Operating temperature (°C) and vibration (mm/s) of a freshly serviced machine. */
@@ -49,16 +57,28 @@ export const machineSpecs: MachineSpec[] = [
   { machineId: "MACHINE-06", name: "Injection Molder", line: "B", kind: "molder", cycleTime: 7.5, nominalTemperature: 64, nominalVibration: 2.1, wearRate: 0.00009, initialWear: 0.66, model: "IM-180 Toggle", serial: "FS-1811-0029", year: 2018, ratedPower: "30 kW" },
   { machineId: "MACHINE-07", name: "Lathe Station", line: "C", kind: "lathe", cycleTime: 8.0, nominalTemperature: 54, nominalVibration: 1.5, wearRate: 0.00006, initialWear: 0.31, model: "CL-400 CNC", serial: "FS-2006-0204", year: 2020, ratedPower: "15 kW" },
   { machineId: "MACHINE-08", name: "Welding Robot", line: "C", kind: "welder", cycleTime: 7.6, nominalTemperature: 60, nominalVibration: 1.4, wearRate: 0.00010, initialWear: 0.52, model: "WR-6 MIG cell", serial: "FS-2203-0310", year: 2022, ratedPower: "11 kW" },
+  // Plate data from the TRUMPF TruBend Series 5000 datasheet; readings replayed from the UCI hydraulic test rig.
+  { machineId: "MACHINE-09", name: "Press Brake", line: "A", kind: "brake", recording: "hydraulic", cycleTime: 6.0, nominalTemperature: 36, nominalVibration: 0.55, wearRate: 0.00006, initialWear: 0.2, model: "TruBend 5130", serial: "FS-2108-0412", year: 2021, ratedPower: "1300 kN" },
+  // Readings replayed from the MetroPT-3 air production unit (Porto metro, 2020).
+  { machineId: "MACHINE-10", name: "Air Compressor", line: null, kind: "compressor", recording: "compressor", cycleTime: 60, nominalTemperature: 60, nominalVibration: 4, wearRate: 0.00004, initialWear: 0.2, model: "Screw APU", serial: "FS-1903-0077", year: 2019, ratedPower: "Plant air" },
 ];
 
 /** Order parts flow through each line, upstream first. */
 export const lineFlow: Record<LineId, string[]> = {
-  A: ["MACHINE-03", "MACHINE-02", "MACHINE-01"],
+  A: ["MACHINE-03", "MACHINE-09", "MACHINE-02", "MACHINE-01"],
   B: ["MACHINE-06", "MACHINE-04", "MACHINE-05"],
   C: ["MACHINE-07", "MACHINE-08"],
 };
 
 export const lineIds = Object.keys(lineFlow) as LineId[];
+
+/** Plant utilities: they run alongside the lines but make no parts. */
+export const utilityIds = machineSpecs.filter((spec) => spec.line === null).map((spec) => spec.machineId);
+
+/** Where a machine sits: its line, or the plant utilities. */
+export const locationOf = (spec: MachineSpec) => (spec.line ? `Line ${spec.line} · ${lineNames[spec.line]}` : "Utilities · Plant air");
+
+export const productionMachineCount = machineSpecs.filter((spec) => spec.line !== null).length;
 
 export const specFor = (machineId: string) =>
   machineSpecs.find((spec) => spec.machineId === machineId.toUpperCase());

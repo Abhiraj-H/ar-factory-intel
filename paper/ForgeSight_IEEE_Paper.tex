@@ -1,0 +1,600 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\graphicspath{{figures/}}
+% Validated categorical palette (colourblind-safe for adjacent series).
+\definecolor{sBlue}{HTML}{2A78D6}
+\definecolor{sOrange}{HTML}{EB6834}
+\definecolor{sAqua}{HTML}{1BAF7A}
+\definecolor{sViolet}{HTML}{6250D6}
+\definecolor{inkMuted}{HTML}{6B6A66}
+\definecolor{gridGray}{HTML}{E6E5E1}
+
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\ind}[1]{\mathbf{1}_{\text{#1}}}
+
+% Starts a new row of author blocks (IEEEtran fits three per row).
+\makeatletter
+\newcommand{\linebreakand}{\end{@IEEEauthorhalign}\hfill\mbox{}\par\mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
+
+\begin{document}
+
+\title{ForgeSight: Augmented Reality Digital Twins for Factory Machine Inspection Using Deterministic Replay Simulation}
+
+\author{
+\IEEEauthorblockN{Abhiraj Hiwale}
+\IEEEauthorblockA{\textit{Dept. of CSE (AI \& ML)}\\
+\textit{Pimpri Chinchwad College}\\
+\textit{of Engineering, Pune, India}\\
+abhiraj.hiwale23@pccoepune.org}
+\and
+\IEEEauthorblockN{Gargee Wagh}
+\IEEEauthorblockA{\textit{Dept. of CSE (AI \& ML)}\\
+\textit{Pimpri Chinchwad College}\\
+\textit{of Engineering, Pune, India}\\
+gargee.wagh23@pccoepune.org}
+\and
+\IEEEauthorblockN{Aaryan Zapate}
+\IEEEauthorblockA{\textit{Dept. of CSE (AI \& ML)}\\
+\textit{Pimpri Chinchwad College}\\
+\textit{of Engineering, Pune, India}\\
+aaryan.zapate23@pccoepune.org}
+\linebreakand
+\IEEEauthorblockN{Diya Kote}
+\IEEEauthorblockA{\textit{Dept. of CSE (AI \& ML)}\\
+\textit{Pimpri Chinchwad College}\\
+\textit{of Engineering, Pune, India}\\
+diya.kote23@pccoepune.org}
+\and
+\IEEEauthorblockN{Dr. Mukta Jamage}
+\IEEEauthorblockA{\textit{Dept. of IT}\\
+\textit{Pimpri Chinchwad College}\\
+\textit{of Engineering, Pune, India}\\
+mukta.jamage@pccoepune.org}
+}
+
+\maketitle
+
+\begin{abstract}
+Augmented reality (AR) and digital twins can help shop-floor staff inspect and maintain machines, but most systems need a dedicated headset, a native app, or a live connection to plant historians and cloud services. This paper presents ForgeSight, an AR inspection system that runs entirely in a phone's web browser on both Android and iOS. When the phone camera sees a printed asset tag, the system places an animated 3D twin of that machine on the tag. The twin shows the machine's state through industrial cues: an ISA-style andon stack light, heat glow, vibration, smoke above the temperature limit, and step-by-step repair arrows tied to named parts. The data come from a deterministic discrete-time simulation of an eight-machine, three-line plant that every device replays from the start of the current shift. As a result, phones, laptops, and the REST API all show the same plant state with no backend state store. Tags use ARToolKit's 3$\times$3 parity barcode, and an exhaustive analysis shows that every single-cell or three-cell misread is rejected. We also describe fixes to the camera pipeline that remove the aspect-ratio distortion common in browser marker tracking. On 30 simulated shifts, a full 8-hour replay costs 37.0\,ms (1.28\,\textmu s per plant-second), and part conservation and OEE bounds hold in every case. Further experiments measure how line speed trades throughput against wear and how much warning a fixed-threshold alarm gives before a trip.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Augmented reality, digital twin, WebAR, fiducial markers, deterministic simulation, overall equipment effectiveness, predictive maintenance, Industry 4.0.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Unplanned downtime is one of the largest controllable losses in discrete manufacturing. Industry 4.0 programmes \cite{lasi2014,lee2015} aim to cut it with cyber-physical systems that make each machine's condition visible and actionable. Two technologies are central to that goal. \emph{Digital twins} are virtual counterparts of physical assets kept in step with their state \cite{grieves2017,kritzinger2018,tao2019}. \emph{Augmented reality} overlays computer-generated content on the user's view of the real world \cite{azuma1997,nee2012}. Together they promise a technician who can point a device at a machine and see its health, history, and the next repair step in place. Studies of AR-assisted maintenance report shorter task times and fewer errors than paper manuals \cite{henderson2011,palmarini2018}.
+
+Industrial AR is still mostly confined to pilot projects. Head-mounted displays are expensive and need per-device management. Native mobile apps must be installed and kept up to date on every phone. Browser AR standards such as WebXR are not available in iPhone Safari, which shuts out a large share of personal devices. Digital twin platforms also usually assume live connections to PLCs, historians, and cloud databases, which makes prototyping, teaching, and demonstration hard.
+
+This paper presents \textbf{ForgeSight}, a system that removes these dependencies. Its design rests on three ideas:
+
+\begin{enumerate}
+\item \textbf{Install-free marker AR in the browser.} ForgeSight uses AR.js \cite{arjs} on A-Frame \cite{aframe} and three.js \cite{threejs}, all served from the application's own origin. Any phone with a camera and a modern browser works, including iOS Safari.
+\item \textbf{Deterministic replay as a consistency mechanism.} The plant simulation is a pure function of wall-clock time and the shift index. Every client reconstructs the same plant state locally, so there is no server-side state store, database, or synchronisation protocol. We call this property \emph{one plant, one truth}.
+\item \textbf{Twins whose visual effects carry state.} Each animation, colour, and particle effect is driven by a simulated physical quantity and follows established industrial conventions (andon lights, lockout/tagout \cite{osha}), so the AR view reads as instrumentation rather than decoration.
+\end{enumerate}
+
+The contributions of this paper are:
+\begin{itemize}
+\item An architecture for install-free, cross-platform AR digital twins that needs no backend state (Section~\ref{sec:arch}).
+\item A deterministic, seeded discrete-time plant model with buffers, wear, thermal and vibration dynamics, faults, maintenance, and live OEE, together with an analysis of its replay cost (Section~\ref{sec:sim}).
+\item A marker design and decoding analysis for ARToolKit 3$\times$3 parity codes, and camera-pipeline corrections for aspect-ratio and orientation errors in browser marker tracking (Section~\ref{sec:ar}).
+\item A visual encoding of machine state on procedurally built twins, and a guided repair procedure anchored to named twin parts (Section~\ref{sec:twin}).
+\item A quantitative evaluation of correctness, performance, marker robustness, the speed--wear trade-off, and alarm lead time (Section~\ref{sec:eval}).
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{Augmented Reality in Manufacturing and Maintenance}
+Azuma's survey \cite{azuma1997} defined AR as combining real and virtual content, registered in 3D and interactive in real time. Milgram and Kishino \cite{milgram1994} placed AR on the reality--virtuality continuum. Ong \emph{et al.} \cite{ong2008} and Nee \emph{et al.} \cite{nee2012} surveyed AR across design, assembly, and maintenance, and identified robust tracking and authoring cost as the main obstacles. Palmarini \emph{et al.} \cite{palmarini2018} reviewed 30 AR maintenance studies and found that most relied on marker tracking and head-mounted or tablet hardware. Henderson and Feiner \cite{henderson2011} showed that AR documentation reduced head movement and task localisation time in armoured-vehicle maintenance. Mourtzis \emph{et al.} \cite{mourtzis2017} applied AR to remote maintenance in robotics. ForgeSight shares these aims but targets commodity phones without any install.
+
+\subsection{Digital Twins}
+Grieves and Vickers \cite{grieves2017} framed the digital twin as a virtual product model linked to its physical counterpart throughout its lifecycle. Kritzinger \emph{et al.} \cite{kritzinger2018} distinguished \emph{digital models}, \emph{digital shadows}, and \emph{digital twins} by the direction of data flow, and Tao \emph{et al.} \cite{tao2019} surveyed industrial applications. Lee \emph{et al.} \cite{lee2015} proposed the 5C architecture for cyber-physical production systems. In Kritzinger's taxonomy, ForgeSight's twins are digital models driven by a simulation, with a manual feedback path: operator interventions change the local simulation state. The architecture keeps the state source behind a narrow interface (Section~\ref{sec:arch}), so a live data feed could replace the simulator.
+
+\subsection{Fiducial Markers and Mobile AR Tracking}
+Kato and Billinghurst's ARToolKit \cite{kato1999} introduced square-marker tracking with template patterns. ARTag \cite{fiala2005} replaced templates with error-correcting binary codes. AprilTag \cite{olson2011} and ArUco \cite{garrido2014} improved code design and occlusion handling. Wagner \emph{et al.} \cite{wagner2008} showed natural-feature tracking on mobile phones. Browser AR began with systems such as Argon \cite{macintyre2011}, and Qiao \emph{et al.} \cite{qiao2019} surveyed Web AR and identified computation limits and fragmentation across browsers as the main obstacles. ForgeSight uses ARToolKit's 3$\times$3 parity matrix code through AR.js, which runs ARToolKit compiled to WebAssembly. We analyse that code's error behaviour for the specific set of tags deployed.
+
+\subsection{Condition Monitoring and OEE}
+Overall equipment effectiveness (OEE), the product of availability, performance, and quality, comes from Total Productive Maintenance \cite{nakajima1988}. Condition-based maintenance relies on temperature and vibration trends \cite{jardine2006,mobley2002}, and ISO 10816-3 \cite{iso10816} specifies vibration severity in mm/s RMS. ForgeSight's risk score is an interpretable weighted combination of these signals. It is not a trained prognostic model, and we make no claim of predictive accuracy on real equipment.
+
+\subsection{Deterministic Simulation for Consistency}
+Lockstep networked games keep many clients consistent by running the same deterministic simulation on each one and exchanging only inputs \cite{bettner2001}. ForgeSight applies this idea to a plant twin. Because the system has no shared inputs, the only common input is the clock, and consistency comes from deterministic replay alone.
+
+\section{System Architecture}\label{sec:arch}
+
+Fig.~\ref{fig:arch} shows the architecture. ForgeSight is a Next.js 14 application written in TypeScript, about 4,500 lines of application code excluding tests. It has three client surfaces and a small read-only API, all built on the same simulation module.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=2pt, minimum height=7mm},
+  sim/.style={box, fill=gray!12},
+  arr/.style={-{Stealth[length=1.5mm]}, thick}]
+\node[box, text width=1.1cm] (clock) at (0.75,0) {Wall clock $t$};
+\node[sim, text width=2.4cm] (shift) at (3.35,0) {\texttt{shiftAt}$(t)$, seed\\$k \cdot 2654435761$};
+\node[sim, text width=2.3cm] (step) at (6.55,0) {\texttt{createPlant},\\\texttt{stepPlant} $\times N$};
+\node[box, text width=3.3cm] (store) at (2.6,-1.55) {Browser store: 250\,ms tick;\\\texttt{readFrame} for 3D at 60\,fps};
+\node[box, text width=2.3cm] (api) at (6.55,-1.55) {API routes: \texttt{plant},\\\texttt{machines}, \texttt{predict}};
+\node[box, text width=2.15cm] (board) at (1.2,-3.15) {Plant board: OEE,\\alarms, events, QR};
+\node[box, text width=2.15cm] (scan) at (3.95,-3.15) {AR scanner: AR.js,\\A-Frame, 9 tags};
+\node[box, text width=2.15cm] (twin) at (6.7,-3.15) {3D twin page:\\no camera needed};
+\draw[arr] (clock) -- (shift);
+\draw[arr] (shift) -- (step);
+\draw[arr] (step.south) -- (api.north);
+\draw[arr] (step.south west) -- (store.north east);
+\draw[arr] (store.south) -- (board.north);
+\draw[arr] (store.south) -- (scan.north);
+\draw[arr] (store.south east) -- (twin.north);
+\end{tikzpicture}
+\caption{ForgeSight architecture. Every surface derives plant state from the same deterministic simulation keyed on wall-clock time. No database or shared server state exists.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Plant board.} A dashboard for a laptop or projector. It shows plant OEE, good parts against target, active alarms ranked by severity, the shift event log, and each line's machines with the work-in-progress buffers between them. A QR code opens the scanner on a phone.
+
+\textbf{AR scanner.} One A-Frame scene registers nine barcode markers: eight machine tags and one whole-plant tag. When a tag is detected, the matching twin appears on it, and a bottom sheet shows gauges for temperature, vibration, and risk, along with fault-injection and guided-repair controls.
+
+\textbf{Twin page.} The same twins rendered without a camera, for laptops and as a fallback when camera access is denied or unavailable. Fig.~\ref{fig:screens} shows the plant board and two twin pages captured from the running system.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[width=\linewidth]{plant_board.jpg}\\[1pt]{\footnotesize (a) Plant board}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[width=\linewidth]{twin_m03.jpg}\\[1pt]{\footnotesize (b) Laser cutter twin during coolant loss}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}\centering
+\includegraphics[width=\linewidth]{twin_plant.jpg}\\[1pt]{\footnotesize (c) Whole-plant twin with active alarms}
+\end{minipage}
+\caption{ForgeSight user interface. (a) The plant board shows shift OEE, ranked alarms, the event log, and Line~A with work-in-progress buffers between stations. (b) The M03 twin with its stack light red after a coolant loss, beside live gauges and fault-injection controls. (c) The whole-plant twin: three lines in miniature with conveyors, stack lights, and output pallets.}
+\label{fig:screens}
+\end{figure*}
+
+\textbf{API.} Three stateless routes (\texttt{/api/plant}, \texttt{/api/machines}, \texttt{/api/predict}) replay the simulation to the request time and return JSON. Because the replay is deterministic, the server returns the same values the clients display.
+
+\textbf{Client store.} In the browser, one module-level store holds the plant state. A 250\,ms timer advances the simulation to the current wall-clock second and publishes an immutable snapshot to React through \texttt{useSyncExternalStore}. The 3D components do not go through React. Each animation frame they call \texttt{readFrame()}, which returns the live machine state and the fraction of a second elapsed since the last step, so motion is interpolated smoothly between 1\,Hz simulation steps.
+
+All third-party runtime code is self-hosted: A-Frame 1.6.0 (1.41\,MB), AR.js 3.4.7 (1.68\,MB), and the ARToolKit camera calibration file.
+
+\section{Deterministic Plant Simulation}\label{sec:sim}
+
+\subsection{Plant Model}
+The simulated plant (``Plant~04'') has eight machines on three serial lines (Table~\ref{tab:plant}). Each machine is described by an ideal cycle time $c$, a nominal temperature $T_0$ and vibration $V_0$, a wear rate $r$, and an initial wear $w_0$. Machines on a line are connected by finite buffers of capacity $B = 8$, each initialised half full at the start of a shift.
+
+\begin{table}[t]
+\caption{Simulated Plant Configuration}
+\label{tab:plant}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}c l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Line & Flow & Machines (cycle time $c$, s) \\
+\midrule
+A & M03$\to$M02$\to$M01 & Laser cutter (6.0), hydraulic press (6.0), CNC mill (6.2) \\
+B & M06$\to$M04$\to$M05 & Injection moulder (7.5), 6-axis robot (7.0), case packer (6.8) \\
+C & M07$\to$M08 & CNC lathe (8.0), MIG welding robot (7.6) \\
+\bottomrule
+\multicolumn{3}{@{}p{0.97\columnwidth}@{}}{\scriptsize Line A: sheet metal; B: moulding and assembly; C: turning and welding.}
+\end{tabularx}
+\end{table}
+
+\subsection{Time Base and Seeding}
+One simulation step is one second of plant time. Shifts last 8\,h and start at 06:00, 14:00, and 22:00 IST. For a wall-clock time $t$ in milliseconds, the shift index is
+\begin{equation}
+k = \left\lfloor \frac{t - \Delta}{8 \cdot 3600 \cdot 1000} \right\rfloor ,
+\end{equation}
+where $\Delta$ is the shift-start offset from the UTC epoch. The pseudo-random generator is mulberry32, seeded with $k \cdot 2654435761 \bmod 2^{32}$ (Knuth's multiplicative hash). The generator uses only 32-bit integer operations (\texttt{Math.imul}, shifts, and XOR), so it produces identical sequences in every JavaScript engine. To obtain the plant state at time $t$, a client creates the shift's initial state and applies $\lfloor (t - t_{\text{start}})/1000 \rfloor$ steps. Clients that stay open advance incrementally and apply only the new seconds.
+
+\subsection{Material Flow}
+Within each line, machines are updated from downstream to upstream, so a part can move into a buffer slot freed earlier in the same second. A machine that is not holding a part takes one from its upstream buffer; the first machine on the line draws from unlimited raw stock. If the buffer is empty, the machine is \emph{starved}. While running, a machine's progress advances by $s/c$ per second, where $s \in [0.6, 1.25]$ is its speed setting. A finished part is released downstream, or shipped if the machine is last on the line. If the downstream buffer is full, the machine is \emph{blocked}. Fig.~\ref{fig:states} shows all machine states and the transitions between them. A part is scrapped with probability
+\begin{equation}
+p_{\text{scrap}} = 0.004 + 0.05\,w^2 .
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rounded corners=6pt, font=\scriptsize, minimum width=1.5cm, minimum height=6mm, align=center},
+  arr/.style={-{Stealth[length=1.4mm]}, thin},
+  lbl/.style={font=\tiny, align=center, inner sep=1pt}]
+\node[st, fill=gray!10] (starve) at (-2.75,0) {Starved};
+\node[st, fill=green!12] (run) at (0,0) {Running};
+\node[st, fill=gray!10] (block) at (2.75,0) {Blocked};
+\node[st, fill=red!15] (fault) at (-1.75,-2.1) {Fault\\(tripped)};
+\node[st, fill=orange!18] (maint) at (1.75,-2.1) {Maintenance};
+\draw[arr] (run.north west) to[bend right=25] node[lbl, above] {upstream buffer empty} (starve.north east);
+\draw[arr] (starve.south east) to[bend right=25] node[lbl, below] {part arrives} (run.south west);
+\draw[arr] (run.north east) to[bend left=25] node[lbl, above] {downstream full} (block.north west);
+\draw[arr] (block.south west) to[bend left=25] node[lbl, below] {space frees} (run.south east);
+\draw[arr] (run.south) ++(-0.25,0) -- node[lbl, left, pos=0.55] {$T\!\ge\!96$\,\textdegree C, $V\!\ge\!6.2$\,mm/s,\\or part jam} (fault.north east);
+\draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}, thin] (run.south) ++(0.25,0) -- node[lbl, right, pos=0.55, align=left] {$\downarrow$ $w\!\ge\!0.92$ or lockout\\$\uparrow$ service done, $w \leftarrow 0.04$} (maint.north west);
+\draw[arr] (fault) -- node[lbl, above] {technician} node[lbl, below] {after 240\,s} (maint);
+\end{tikzpicture}
+\caption{Machine state machine. Starved and blocked arise from material flow; fault and maintenance stop the machine and count as downtime in availability $A$.}
+\label{fig:states}
+\end{figure}
+
+\subsection{Wear, Thermal, and Vibration Dynamics}
+While running, wear grows as $w \leftarrow \min(1, w + r s^2)$, so running faster costs wear quadratically. Temperature and vibration follow first-order lags toward targets that depend on wear and speed:
+\begin{align}
+T^{*} &= T_0 + 18w + 14(s-1) + 38\,\ind{coolant} + 14\,\ind{overheat}, \\
+T_{n+1} &= T_n + \alpha (T^{*} - T_n) + \varepsilon_T, \quad \varepsilon_T \sim \mathcal{U}(-0.12, 0.12), \\
+V^{*} &= V_0 + 2.2w^2 + 1.2(s-1) + 5.5\,\ind{bearing},
+\end{align}
+with $\alpha = 0.012$ while running, $0.006$ while stopped (when the target relaxes 55\% of the way toward a 31\,\textdegree C ambient), and $0.07$ under coolant loss. Vibration uses a rate of 0.15, or 0.08 under a developing bearing fault. A machine \emph{trips} at $T \geq 96$\,\textdegree C (over-temperature) or $V \geq 6.2$\,mm/s (bearing). Separate alarm limits of 82\,\textdegree C and 4\,mm/s, with hysteresis of 2\,\textdegree C and 0.3\,mm/s, raise warnings without stopping the machine.
+
+\subsection{Faults and Maintenance}
+A running machine develops a condition (coolant loss or bearing degradation) with a per-second hazard that grows with its risk score $R$ (Section~\ref{sec:risk}):
+\begin{equation}
+h = 1.2 \times 10^{-5} + 9 \times 10^{-4} \max(0, R - 0.42).
+\end{equation}
+The condition chosen is coolant loss if the excess temperature exceeds four times the vibration, and bearing degradation otherwise. Part jams occur with probability $8 \times 10^{-6}$ per second. A tripped machine waits 240\,s for technician dispatch, then 150\,s of service. A machine whose wear reaches 0.92 enters 180\,s of planned maintenance. Either form of service resets wear to 0.04. For repeatable demonstrations, one \emph{scheduled incident} removes coolant from M03 every 12\,min, so the same red alarm appears on every screen at the same moment.
+
+\subsection{OEE and Failure Risk}\label{sec:risk}
+With elapsed time $t$, downtime $D$, good parts $g$, scrap $q$, and $n = g+q$:
+\begin{equation}
+A = \frac{t-D}{t}, \quad P = \frac{n \, c / s_{\max}}{t-D}, \quad Q = \frac{g}{n}, \quad \text{OEE} = A P Q .
+\end{equation}
+Performance is measured against the fastest permitted cycle ($s_{\max} = 1.25$), so a machine running flat out at nominal speed scores $P = 0.8$. The risk score is an interpretable weighted index:
+\begin{equation}
+R = \clip\!\left(0.4\,\hat{T} + 0.3\,\hat{V} + 0.3\,(1-\text{OEE})\right),
+\end{equation}
+where $\hat{T} = \clip\big((T-45)/50\big)$, $\hat{V} = \clip\big((V-0.5)/5.5\big)$, and $\clip$ limits its argument to $[0,1]$. A machine's status is \emph{attention} at $R \geq 0.35$ and \emph{critical} at $R \geq 0.58$. A hysteresis band of 0.03 stops a machine near a threshold from flickering between states. Any tripped machine is critical.
+
+\subsection{Interventions}
+The phone and twin page let a user inject coolant loss or bearing degradation, jam a machine, change its speed, and run a guided repair (Section~\ref{sec:repair}). Interventions change only the local copy of the plant on the device where they are made; other devices continue the canonical replay. This keeps the system free of shared state while still letting a presenter show the full fault-to-repair cycle. Section~\ref{sec:disc} discusses the consequence.
+
+\section{Marker Design and AR Tracking}\label{sec:ar}
+
+\subsection{Barcode Tag Encoding}
+Template-pattern markers are easily confused when many tags must be recognised at once. ForgeSight therefore uses ARToolKit's \texttt{3x3\_PARITY65} matrix barcode. A 3$\times$3 grid has three orientation corners: top-left and bottom-left black, bottom-right white. The six remaining cells carry a 5-bit identifier and one parity bit, giving 32 valid codes, of which nine are deployed (codes 1--8 for the machines and 16 for the plant). Tags are generated as SVG on a 16-unit integer grid: a 2-unit white quiet zone, a 3-unit black border, and a 3$\times$3 code area of 2-unit cells, so the code occupies half of the black square (AR.js \texttt{patternRatio}~$=0.5$). All white cells are emitted as a single path so anti-aliasing cannot leave seams between neighbouring cells. Printed tags carry the machine's asset plate data alongside the code. Fig.~\ref{fig:marker} shows the layout of the M03 tag.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=2.4mm, y=-2.4mm]
+% 16-unit grid: quiet zone, black border, 3x3 code of 2-unit cells (M03, code 3)
+\fill[white] (0,0) rectangle (16,16);
+\draw[gray!60] (0,0) rectangle (16,16);
+\fill[black] (2,2) rectangle (14,14);
+\foreach \x/\y in {1/0, 2/0, 0/1, 1/1, 2/2} \fill[white] (5+2*\x,5+2*\y) rectangle (7+2*\x,7+2*\y);
+\foreach \i in {0,1,2,3} { \draw[red!70, densely dotted, thin] (5+2*\i,5) -- (5+2*\i,11); \draw[red!70, densely dotted, thin] (5,5+2*\i) -- (11,5+2*\i); }
+\foreach \x/\y/\t/\c in {0/0/O/white, 0/2/O/white, 2/2/O/black, 1/0/P/black, 2/0/d$_4$/black, 0/1/d$_3$/black, 1/1/d$_2$/black, 2/1/d$_1$/white, 1/2/d$_0$/white}
+  \node[font=\scriptsize, text=\c] at (6+2*\x,6+2*\y) {\t};
+\draw[<->, thin] (2,17) -- node[below, font=\tiny] {black border, 12 units} (14,17);
+\draw[<->, thin] (5,3.5) -- node[above, font=\tiny, fill=black, text=white, inner sep=1pt] {code area} (11,3.5);
+\node[font=\scriptsize, align=left, anchor=west] at (17.5,3) {O: orientation corners\\\quad(TL, BL black; BR white)};
+\node[font=\scriptsize, align=left, anchor=west] at (17.5,8) {P: parity bit};
+\node[font=\scriptsize, align=left, anchor=west] at (17.5,12.5) {d$_4$\dots d$_0$: 5-bit ID\\\quad M03 $=$ 00011$_2$ $=$ 3};
+\end{tikzpicture}
+\caption{Anatomy of the M03 asset tag (ARToolKit 3$\times$3 parity code). The code area is half the black square (\texttt{patternRatio}~$=0.5$).}
+\label{fig:marker}
+\end{figure}
+
+\subsection{Camera Pipeline Corrections}
+We identified three problems in the default AR.js camera pipeline on phones and fixed each one. Fig.~\ref{fig:pipeline} shows the corrected per-frame pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=1.5pt, align=center, font=\scriptsize, inner sep=2pt, minimum height=8mm, text width=2.15cm},
+  fix/.style={box, fill=orange!15},
+  arr/.style={-{Stealth[length=1.4mm]}, thick}]
+\node[box] (cam) at (0,0) {Camera stream\\(page orientation,\\no resize)};
+\node[fix] (crop) at (2.75,0) {Centre-crop to\\4:3 / 3:4\\(no stretch)};
+\node[box] (luma) at (5.5,0) {Luminance\\to WASM heap};
+\node[box] (det) at (5.5,-1.45) {ARToolKit: square\\detect + 3$\times$3\\parity decode};
+\node[box] (pose) at (2.75,-1.45) {Pose estimate,\\6-frame\\smoothing};
+\node[box] (render) at (0,-1.45) {A-Frame entity:\\twin reads\\\texttt{readFrame()}};
+\node[fix, text width=7.6cm, minimum height=5mm] (fit) at (2.75,-2.6) {Canvas fitted over exactly the tracked region; orientation taken from \texttt{videoWidth}/\texttt{videoHeight}};
+\draw[arr] (cam) -- (crop);
+\draw[arr] (crop) -- (luma);
+\draw[arr] (luma) -- (det);
+\draw[arr] (det) -- (pose);
+\draw[arr] (pose) -- (render);
+\end{tikzpicture}
+\caption{Per-frame AR pipeline. Shaded stages are ForgeSight's corrections to the stock AR.js pipeline.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Aspect-ratio distortion.} ARToolKit processes a fixed 4:3 frame. AR.js stretches frames of other aspect ratios to fit. A 16:9 frame squeezed into 4:3 is scaled horizontally by $(4/3)/(16/9) = 0.75$, so a square tag looks 25\% narrow and every estimated pose is tilted. We replaced the frame-copy routine so that it \emph{centre-crops} the largest 4:3 (landscape) or 3:4 (portrait) region before computing luminance, which preserves square geometry.
+\item \textbf{Orientation misdetection.} AR.js infers portrait or landscape from the CSS box of the video element, which can disagree with the camera stream. A wrong guess rotates the frame and lays twins on their sides. We derive the orientation from the stream's intrinsic \texttt{videoWidth} and \texttt{videoHeight} and update the tracker whenever it changes.
+\item \textbf{Excessive zoom and sensor cropping.} AR.js fills the screen height, which on a tall phone shows only the middle third of the picture. It also requests a landscape resolution, which can make the browser crop the portrait sensor image. We fit the whole camera frame to the viewport, as a camera app's 4:3 mode does. We then align the WebGL canvas exactly over the region the tracker sees, and wrap \texttt{getUserMedia} to request the resolution in the page's own orientation with \texttt{resizeMode: "none"}.
+\end{enumerate}
+
+Marker poses are smoothed over 6 frames with a tolerance of 0.01 and a threshold of 2. The scanner tracks all nine tags at once and gives focus to the most recently found one.
+
+\section{Digital Twins and Visual Encoding}\label{sec:twin}
+
+\subsection{Procedural Machine Models}
+The eight twins are built procedurally in three.js from primitives (boxes, cylinders, and tori with physically based materials), so the client downloads no external 3D assets. Each model exposes named \emph{anchors} (\texttt{panel}, \texttt{coolant}, \texttt{drive}, \texttt{work}) and a list of ``hot'' materials, and animates through its work cycle according to the machine's live progress. Examples include the mill spindle plunging, the press ram stroking, sparks on the laser and welder, and a 6-axis assembly robot whose arm follows its target through an analytic two-link inverse kinematics solution.
+
+\subsection{State-to-Visual Mapping}
+Table~\ref{tab:visual} lists how simulated quantities drive visual effects. Every effect is tied to a state variable, so the twin can be read like a gauge.
+
+\begin{table}[t]
+\caption{Mapping of Machine State to Twin Effects}
+\label{tab:visual}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+State & Visual effect & Rule \\
+\midrule
+State / status & ISA-style andon stack light \cite{isa182} & Red flashing 2\,Hz: tripped. Amber flashing 0.8\,Hz: maintenance. Red steady: critical or developing fault. Amber steady: attention, starved, or blocked. Green: running normally \\
+Temperature $T$ & Heat glow on hot parts & Intensity $1.6\,h^2$, $h = \clip((T-66)/28)$ \\
+$T \geq 82$\,\textdegree C & Smoke particles & Emission $2 + 6h$ per second \\
+Vibration $V$ & Body shake while running & Amplitude $0.0032\max(0,V{-}2.4)$ \\
+Progress, speed & Work-cycle animation, sparks & Spark rate scaled by speed \\
+Lockout & Red lockout tag on panel & Shown while isolated \cite{osha} \\
+Repair step & Pulsing bracket and arrow & Placed on the step's anchor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A floating asset plate above each twin shows the machine ID, state, temperature, vibration, and OEE, redrawn at 2\,Hz to a canvas texture. Each plate sits high enough to clear the stack light so it never hides the machine's own alarm signal. The \emph{whole-plant} tag shows all three lines in miniature, with parts moving on conveyors between stations and pallets filling with output. Tapping a machine (a pointer release within 10\,px of the press) raycasts into the scene and opens that machine's sheet.
+
+\subsection{Guided Repair}\label{sec:repair}
+When a user starts a repair, the system chooses a four-step procedure from the fault or condition: over-temperature recovery, vibration recovery, jam clearance, or preventive service. Step text uses part names for the machine kind (for example, ``Inspect the spindle bearing'' on the mill and ``Inspect the joint 2 gearbox'' on the robot). Every procedure begins with \emph{stop and lock out} and ends with \emph{remove lockout and restart}, following lockout/tagout practice \cite{osha}. Each step names an anchor, and the twin draws a pulsing bracket and an outlined arrow over that part. The asset plate moves aside during the repair so it cannot hide the highlighted part. Moving past the first step puts the machine into a locked-out state. Completing the repair restarts it serviced, while cancelling restores its previous fault.
+
+\section{Implementation and Testing}
+
+ForgeSight is deployed on Vercel. It needs no environment variables, API keys, or database. Phones grant camera access only on secure origins, so AR testing uses the deployed HTTPS site. The automated test suite (Node's built-in runner, 31 tests in 7 suites, run time about 0.29\,s) covers:
+
+\begin{itemize}
+\item \textbf{Determinism:} two independent replays to the same instant produce deeply equal snapshots.
+\item \textbf{Conservation:} over 3,600\,s, the parts entering each line equal the parts shipped, scrapped, buffered, or in process.
+\item \textbf{OEE bounds:} $A, P, Q, \text{OEE} \in [0,1]$ for every machine over a full shift.
+\item \textbf{Fault--repair cycle:} coolant loss trips M03 on over-temperature in under 60\,s, and a guided repair returns it to healthy below the 82\,\textdegree C limit.
+\item \textbf{Marker decoding:} a TypeScript port of ARToolKit's \texttt{get\_matrix\_code()} decodes every tag at all four rotations, and the shipped SVGs match the generator byte for byte.
+\item \textbf{Shift clock and risk model:} shift boundaries in IST, and agreement between stored and computed risk.
+\end{itemize}
+
+\section{Evaluation}\label{sec:eval}
+
+All simulation experiments ran on an Apple M4 under Node.js 26. Unless stated otherwise, each configuration was run for 30 full shifts with consecutive seeds.
+
+\subsection{Replay Cost}
+A cold start at the end of a shift is the worst case, when a client must replay all 28,800 steps. That replay took \textbf{37.0\,$\pm$\,0.3\,ms} (95th percentile 37.5\,ms, maximum 37.9\,ms), or \textbf{1.28\,\textmu s per plant-second} for eight machines. In normal operation the client store advances one step per wall-clock second, so the steady-state cost is negligible. Because cost grows linearly with elapsed shift time and resets at each shift boundary, it is bounded regardless of how long the system runs.
+\subsection{Plant Behaviour and Bottleneck Propagation}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\columnwidth, height=4.9cm,
+  ybar=0.6pt, bar width=3.6pt, ymin=0, ymax=1.05, enlarge x limits=0.07,
+  ylabel={Fraction of ideal}, ylabel style={font=\scriptsize, text=inkMuted},
+  symbolic x coords={M03,M02,M01,M06,M04,M05,M07,M08},
+  xtick=data, tick label style={font=\scriptsize, text=inkMuted},
+  ytick={0,0.25,0.5,0.75,1}, yticklabels={0,0.25,0.50,0.75,1.00},
+  axis line style={draw=none}, tick style={draw=none},
+  ymajorgrids, grid style={gridGray, line width=0.4pt},
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=4, draw=none, column sep=6pt},
+  legend image code/.code={\fill[#1] (0cm,-0.07cm) rectangle (0.2cm,0.09cm);},
+  every axis plot/.append style={draw=none},
+  clip=false,
+]
+\addplot[fill=sBlue] coordinates {(M03,0.458) (M02,0.987) (M01,0.991) (M06,0.967) (M04,0.988) (M05,0.984) (M07,0.981) (M08,0.972)};
+\addplot[fill=sOrange] coordinates {(M03,0.677) (M02,0.313) (M01,0.318) (M06,0.737) (M04,0.662) (M05,0.637) (M07,0.783) (M08,0.738)};
+\addplot[fill=sAqua] coordinates {(M03,0.996) (M02,0.984) (M01,0.984) (M06,0.982) (M04,0.985) (M05,0.982) (M07,0.983) (M08,0.982)};
+\addplot[fill=sViolet] coordinates {(M03,0.309) (M02,0.304) (M01,0.310) (M06,0.701) (M04,0.645) (M05,0.615) (M07,0.755) (M08,0.705)};
+\legend{Availability $A$, Performance $P$, Quality $Q$, OEE}
+% Line groupings under the machine labels
+\draw[inkMuted, line width=0.4pt] ([xshift=-8pt, yshift=-15pt]axis cs:M03,0) -- ([xshift=8pt, yshift=-15pt]axis cs:M01,0);
+\draw[inkMuted, line width=0.4pt] ([xshift=-8pt, yshift=-15pt]axis cs:M06,0) -- ([xshift=8pt, yshift=-15pt]axis cs:M05,0);
+\draw[inkMuted, line width=0.4pt] ([xshift=-8pt, yshift=-15pt]axis cs:M07,0) -- ([xshift=8pt, yshift=-15pt]axis cs:M08,0);
+\node[font=\scriptsize\itshape, text=inkMuted, below] at ([yshift=-15pt]axis cs:M02,0) {Line A};
+\node[font=\scriptsize\itshape, text=inkMuted, below] at ([yshift=-15pt]axis cs:M04,0) {Line B};
+\node[font=\scriptsize\itshape, text=inkMuted, below] at ($([yshift=-15pt]axis cs:M07,0)!0.5!([yshift=-15pt]axis cs:M08,0)$) {Line C};
+\end{axis}
+\end{tikzpicture}
+\caption{Per-machine OEE components, mean of 30 shifts with the scheduled incident enabled ($s=1$). Machines are ordered upstream to downstream within each line. M03's low availability starves M02 and M01, whose performance falls to about 0.31.}
+\label{fig:oee}
+\end{figure}
+
+Fig.~\ref{fig:oee} shows starvation spreading down Line~A. The scheduled coolant incident trips the head machine (M03) about 40 times per shift, which cuts its availability to 0.458. The downstream press and mill keep availability near 0.99 but run out of parts, so their performance falls to about 0.31. Across the plant, machines spent 74.3\% of the time running, 16.6\% starved, 0.7\% blocked, 4.7\% tripped, and 3.7\% in maintenance. Plant OEE was $0.543 \pm 0.004$. With the scheduled incident disabled, plant OEE rises to $0.665 \pm 0.005$ and shipped parts rise from $8{,}395 \pm 66$ to $10{,}284 \pm 74$ per shift, an 18.4\% loss caused by a single upstream fault pattern. The twins show this effect directly: the amber ``starved'' light on M02 and M01 appears whenever M03's light flashes red.
+
+\subsection{Speed--Wear Trade-off}
+
+\begin{table*}[t]
+\caption{Effect of Uniform Line Speed (30 Shifts, Scheduled Incident Disabled)}
+\label{tab:speed}
+\centering
+\footnotesize
+\begin{tabular}{@{}c c c c c c c c@{}}
+\toprule
+Speed $s$ & Shipped / shift & Plant OEE & Mean $T$ (\textdegree C) & Planned services & Trips & Downtime / machine (min) & Scrap \\
+\midrule
+0.60 & 6,416 & 0.416 & 56.7 & 3.5 & 5.7 & 6.1 & 1.69\% \\
+0.80 & 8,398 & 0.545 & 60.0 & 7.7 & 5.5 & 7.5 & 1.75\% \\
+1.00 & 10,284 & 0.665 & 62.7 & 14.9 & 5.8 & 10.5 & 1.76\% \\
+1.10 & 11,287 & 0.734 & 64.0 & 18.3 & 5.5 & 11.5 & 1.81\% \\
+1.25 & 12,451 & 0.805 & 66.1 & 25.3 & 5.1 & 13.8 & 1.85\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Raising speed from 0.6 to 1.25 increases throughput by 94\% (Table~\ref{tab:speed}). Because wear grows with $s^2$, planned maintenance becomes 7.2 times more frequent, downtime per machine more than doubles, mean temperature rises by 9.4\,\textdegree C, and scrap rises slightly. Unplanned trips stay roughly constant: wear-triggered planned maintenance resets machines before wear-driven risk can raise the incident hazard much. Within a single shift, then, speed buys throughput at the cost of maintenance labour rather than breakdowns. The upward trend in OEE comes partly from measuring performance against $s_{\max}$ (Section~\ref{sec:risk}). This is the trade the speed control in the AR sheet lets a user explore.
+
+\subsection{Fault Progression and Alarm Lead Time}
+We injected each condition at $t = 300$\,s into 20 independent shifts per machine and measured the time to trip (Table~\ref{tab:fault}). Fig.~\ref{fig:temp} shows typical temperature traces after coolant loss for a hot-running, a mid-range, and a cool-running machine.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.8cm,
+  xmin=0, xmax=120, ymin=40, ymax=110, ytick={40,60,80,100},
+  xlabel={Seconds after coolant loss}, ylabel={Temperature (\textdegree C)},
+  label style={font=\scriptsize}, tick label style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.98,0.03)}, anchor=south east, fill=white, fill opacity=0.9, text opacity=1},
+  ymajorgrids, grid style={gridGray}, axis line style={inkMuted}, tick style={inkMuted},
+]
+\addplot[sBlue, line width=1.1pt, mark=none] coordinates {(0,73.5) (2,78.7) (4,83.2) (6,87.0) (8,90.5) (10,93.6) (12,96.1) (14,95.7) (16,95.2) (18,94.8) (20,94.4) (24,93.9) (28,93.3) (32,92.9) (36,91.9) (40,91.2) (44,90.4) (48,89.9) (52,89.1) (56,88.5) (60,87.9) (64,87.2) (68,86.7) (72,86.3) (76,85.8) (80,85.3) (84,84.7) (88,84.1) (92,83.8) (96,83.3) (100,83.0) (104,82.3) (108,81.7) (112,81.2) (116,80.6) (120,80.1)};
+\addplot[sOrange, line width=1.1pt, dashed, mark=none] coordinates {(0,58.8) (2,64.1) (4,68.6) (6,72.6) (8,75.9) (10,78.8) (12,81.4) (14,83.6) (16,85.3) (18,87.0) (20,88.5) (22,89.8) (24,90.7) (26,91.5) (28,92.3) (30,93.1) (32,93.6) (34,94.1) (36,94.7) (38,95.1) (40,95.2) (42,95.6) (44,95.8) (46,95.8) (48,96.1) (50,95.6) (54,94.4) (58,93.5) (62,92.8) (66,92.0) (70,91.2) (74,90.3) (78,89.5) (82,88.7) (86,87.9) (90,87.1) (94,86.5) (98,85.8) (102,85.1) (106,84.4) (110,83.7) (114,82.9) (118,82.0) (120,81.5)};
+\addplot[sAqua, line width=1.1pt, densely dotted, mark=none] coordinates {(0,46.1) (2,51.1) (4,55.4) (6,59.3) (8,62.6) (10,65.5) (12,68.1) (14,70.4) (16,72.2) (18,73.7) (20,75.2) (22,76.3) (24,77.5) (26,78.5) (28,79.5) (30,80.0) (32,80.6) (34,81.0) (36,81.6) (38,82.1) (40,82.3) (44,83.0) (48,83.2) (52,83.3) (56,83.6) (60,83.5) (64,83.9) (68,84.0) (72,83.8) (76,84.0) (80,84.1) (84,84.1) (88,84.0) (92,84.0) (96,83.9) (100,84.1) (104,84.3) (108,84.3) (112,84.3) (116,84.3) (120,84.3)};
+\addplot[inkMuted, line width=0.5pt, dashed, domain=0:120, forget plot] {96};
+\addplot[inkMuted, line width=0.5pt, densely dotted, domain=0:120, forget plot] {82};
+\addplot[only marks, mark=*, mark size=1.8pt, black, forget plot] coordinates {(12,96.1) (48,96.1)};
+\node[font=\tiny, anchor=south, text=inkMuted] at (axis cs:100,96.3) {trip limit 96\,\textdegree C};
+\node[font=\tiny, anchor=north, text=inkMuted] at (axis cs:60,81.6) {alarm limit 82\,\textdegree C};
+\node[font=\tiny, anchor=south] at (axis cs:12,98) {M03 trips};
+\node[font=\tiny, anchor=south] at (axis cs:48,98) {M07 trips};
+\legend{M03 laser ($T_0{=}62$), M07 lathe ($T_0{=}54$), M04 robot ($T_0{=}45$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Temperature after coolant loss (one representative shift). M03 trips 12\,s after the loss and only about 8\,s after the 82\,\textdegree C alarm. M07 trips at 48\,s. M04 levels off near 84\,\textdegree C, above the alarm limit but below the trip, and keeps running. After a trip the machine cools while it waits for a technician.}
+\label{fig:temp}
+\end{figure}
+
+\begin{table}[t]
+\caption{Time from Injected Condition to Trip\\(s, Mean $\pm$ SD, 20 Trials)}
+\label{tab:fault}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Machine & $T_0$ (\textdegree C) & Coolant loss & Bearing & Alarm lead \\
+\midrule
+M03 Laser & 62 & 13.4 $\pm$ 0.7 & 13.1 $\pm$ 0.8 & 9.3 \\
+M06 Moulder & 64 & 10.6 $\pm$ 0.6 & 10.4 $\pm$ 0.9 & 8.1 \\
+M08 Welder & 60 & 16.4 $\pm$ 0.9 & 17.6 $\pm$ 1.3 & 10.6 \\
+M02 Press & 55 & 29.3 $\pm$ 2.7 & 17.4 $\pm$ 1.2 & 19.0 \\
+M07 Lathe & 54 & 45.3 $\pm$ 5.0 & 21.0 $\pm$ 0.8 & 30.8 \\
+M01 Mill & 52 & 5/20$^{\dagger}$ (95.0) & 28.6 $\pm$ 1.7 & -- \\
+M05 Packer & 42 & 1/20$^{\dagger}$ (90.4) & 68.1 $\pm$ 75.5 & -- \\
+M04 Robot & 45 & 0/20$^{\dagger}$ (86.5) & 55.8 $\pm$ 73.2 & -- \\
+\bottomrule
+\multicolumn{5}{@{}p{0.95\columnwidth}@{}}{\scriptsize Alarm lead: time from crossing the 82\,\textdegree C alarm to the trip under coolant loss. $^{\dagger}$Trials that tripped within 900\,s; the rest settled at the plateau temperature (\textdegree C) in parentheses.}
+\end{tabular}
+\end{table}
+
+Two findings matter for design. First, a fixed absolute alarm limit gives very different warning times across machines. Hot-running machines (M03, M06, M08) cross 82\,\textdegree C only \textbf{8--11\,s} before tripping, which is too little time for a technician to act. Cooler machines get 19--31\,s. Second, cool-running machines that lose coolant settle above the 82\,\textdegree C alarm limit (smoke and red status) but below the 96\,\textdegree C trip, so they stay in a hazardous state for a long time. Both findings argue for alarms based on rate of change or on the margin to the trip limit for each machine, rather than a single absolute limit. Industrial alarm-management guidance makes the same recommendation \cite{isa182}.
+
+\subsection{Marker Misread Robustness}
+We flipped every combination of $k$ cells in each of the nine deployed tags and decoded the result with the ARToolKit decoder port (Table~\ref{tab:marker}). A decoded code that is not one of the nine deployed codes is ignored by the scanner, because no marker is registered for it.
+
+\begin{table}[t]
+\caption{Decoding Outcome Under $k$ Misread Cells\\(9 Tags $\times \binom{9}{k}$ Patterns)}
+\label{tab:marker}
+\centering
+\footnotesize
+\begin{tabular}{@{}c c c c c@{}}
+\toprule
+$k$ & Patterns & Rejected & Unassigned code & \textbf{Wrong tag} \\
+\midrule
+1 & 81 & 81 (100\%) & 0 & \textbf{0 (0\%)} \\
+2 & 324 & 125 (38.6\%) & 139 (42.9\%) & \textbf{60 (18.5\%)} \\
+3 & 756 & 756 (100\%) & 0 & \textbf{0 (0\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No single-cell or three-cell error can show the wrong machine, because the parity bit catches any odd number of data-bit errors and a corrupted orientation corner leaves no valid orientation. Two-cell errors are the weakness: 18.5\% of them decode to another deployed tag. The current assignment (codes 1--8 and 16) was chosen for simplicity. Choosing nine of the 32 codes to maximise pairwise distance would lower this rate, which we leave to future work.
+
+\section{Discussion and Limitations}\label{sec:disc}
+
+\textbf{Simulated data.} All telemetry is synthetic. The risk score is a transparent weighted index chosen for interpretability. It is not a trained or validated prognostic model, and no claim is made about its accuracy on real equipment. The simulation's thermal and vibration constants were tuned to give legible behaviour in a demonstration, not identified from real machines.
+
+\textbf{Local interventions.} Deterministic replay keeps all devices consistent only while no one intervenes. A fault injected on one phone diverges that phone from the canonical plant until the next shift boundary or a page reload. Lockstep-style broadcasting of interventions \cite{bettner2001} would restore consistency, at the cost of a small relay service.
+
+\textbf{Replay scaling.} Replay cost grows with machine count and elapsed shift time. Periodic checkpoints (for example, a serialised state every hour) would bound cold-start cost for larger plants while keeping determinism.
+
+\textbf{Marker tracking.} Fiducial markers need line of sight, adequate lighting, and a flat printed tag. In a real plant, tags would face dirt, glare, and occlusion. Codes with larger Hamming distance \cite{olson2011,garrido2014} or natural-feature tracking \cite{wagner2008} would be more robust, at the cost of compatibility with AR.js.
+
+\textbf{On-device performance.} All timings above were measured on a laptop CPU. Rendering frame rate, cold-start replay time, and marker detection range on phones have not yet been measured systematically.
+
+\textbf{User evaluation.} We have not run a controlled user study. A within-subjects comparison of task time and error rate for AR-guided repair against a paper procedure, following \cite{henderson2011}, is the main item of future work.
+
+\textbf{Path to a live twin.} All surfaces read state through one store interface and three JSON endpoints. Replacing the simulator with an OPC UA or MQTT feed would change only that module, turning the system from a digital model into a digital shadow in Kritzinger's terms \cite{kritzinger2018}.
+
+\section{Conclusion}
+
+ForgeSight shows that a cross-platform AR digital twin of a factory can run entirely in a phone's browser, with no app install, headset, or backend state. Deterministic replay of a seeded plant simulation lets phones, laptops, and the API agree on every number. A full-shift replay costs 37\,ms on a laptop CPU, and tests confirm part conservation and OEE bounds. The ARToolKit parity barcode rejects all single-cell misreads, and the camera-pipeline corrections remove the aspect-ratio distortion common in browser marker tracking. The evaluation also shows that a fixed absolute temperature alarm leaves hot-running machines with under 11\,s of warning. Future work will add on-device performance measurement, a controlled user study, a distance-optimised tag code set, synchronised interventions, and a live sensor feed.
+
+\section*{Acknowledgment}
+The authors thank the Department of Computer Science and Engineering (AI \& ML), Pimpri Chinchwad College of Engineering, Pune, for its support and facilities.
+
+\begin{thebibliography}{00}
+
+\bibitem{lasi2014} H. Lasi, P. Fettke, H.-G. Kemper, T. Feld, and M. Hoffmann, ``Industry 4.0,'' \emph{Bus. Inf. Syst. Eng.}, vol. 6, no. 4, pp. 239--242, 2014.
+
+\bibitem{lee2015} J. Lee, B. Bagheri, and H.-A. Kao, ``A cyber-physical systems architecture for Industry 4.0-based manufacturing systems,'' \emph{Manuf. Lett.}, vol. 3, pp. 18--23, 2015.
+
+\bibitem{grieves2017} M. Grieves and J. Vickers, ``Digital twin: Mitigating unpredictable, undesirable emergent behavior in complex systems,'' in \emph{Transdisciplinary Perspectives on Complex Systems}, F.-J. Kahlen, S. Flumerfelt, and A. Alves, Eds. Cham, Switzerland: Springer, 2017, pp. 85--113.
+
+\bibitem{kritzinger2018} W. Kritzinger, M. Karner, G. Traar, J. Henjes, and W. Sihn, ``Digital twin in manufacturing: A categorical literature review and classification,'' \emph{IFAC-PapersOnLine}, vol. 51, no. 11, pp. 1016--1022, 2018.
+
+\bibitem{tao2019} F. Tao, H. Zhang, A. Liu, and A. Y. C. Nee, ``Digital twin in industry: State-of-the-art,'' \emph{IEEE Trans. Ind. Informat.}, vol. 15, no. 4, pp. 2405--2415, Apr. 2019.
+
+\bibitem{azuma1997} R. T. Azuma, ``A survey of augmented reality,'' \emph{Presence: Teleoperators Virtual Environ.}, vol. 6, no. 4, pp. 355--385, Aug. 1997.
+
+\bibitem{nee2012} A. Y. C. Nee, S. K. Ong, G. Chryssolouris, and D. Mourtzis, ``Augmented reality applications in design and manufacturing,'' \emph{CIRP Ann.}, vol. 61, no. 2, pp. 657--679, 2012.
+
+\bibitem{henderson2011} S. Henderson and S. Feiner, ``Exploring the benefits of augmented reality documentation for maintenance and repair,'' \emph{IEEE Trans. Vis. Comput. Graphics}, vol. 17, no. 10, pp. 1355--1368, Oct. 2011.
+
+\bibitem{palmarini2018} R. Palmarini, J. A. Erkoyuncu, R. Roy, and H. Torabmostaedi, ``A systematic review of augmented reality applications in maintenance,'' \emph{Robot. Comput.-Integr. Manuf.}, vol. 49, pp. 215--228, Feb. 2018.
+
+\bibitem{arjs} AR.js Org, ``AR.js: Augmented reality on the web,'' version 3.4.7. [Online]. Available: \url{https://github.com/AR-js-org/AR.js}
+
+\bibitem{aframe} A-Frame, ``A-Frame: A web framework for building virtual reality experiences,'' version 1.6.0. [Online]. Available: \url{https://aframe.io}
+
+\bibitem{threejs} three.js, ``three.js: JavaScript 3D library.'' [Online]. Available: \url{https://threejs.org}
+
+\bibitem{osha} Occupational Safety and Health Administration, ``The control of hazardous energy (lockout/tagout),'' 29 CFR 1910.147.
+
+\bibitem{milgram1994} P. Milgram and F. Kishino, ``A taxonomy of mixed reality visual displays,'' \emph{IEICE Trans. Inf. Syst.}, vol. E77-D, no. 12, pp. 1321--1329, Dec. 1994.
+
+\bibitem{ong2008} S. K. Ong, M. L. Yuan, and A. Y. C. Nee, ``Augmented reality applications in manufacturing: A survey,'' \emph{Int. J. Prod. Res.}, vol. 46, no. 10, pp. 2707--2742, 2008.
+
+\bibitem{mourtzis2017} D. Mourtzis, V. Zogopoulos, and E. Vlachou, ``Augmented reality application to support remote maintenance as a service in the robotics industry,'' \emph{Procedia CIRP}, vol. 63, pp. 46--51, 2017.
+
+\bibitem{kato1999} H. Kato and M. Billinghurst, ``Marker tracking and HMD calibration for a video-based augmented reality conferencing system,'' in \emph{Proc. 2nd IEEE ACM Int. Workshop Augmented Reality (IWAR)}, 1999, pp. 85--94.
+
+\bibitem{fiala2005} M. Fiala, ``ARTag, a fiducial marker system using digital techniques,'' in \emph{Proc. IEEE Comput. Soc. Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2005, vol. 2, pp. 590--596.
+
+\bibitem{olson2011} E. Olson, ``AprilTag: A robust and flexible visual fiducial system,'' in \emph{Proc. IEEE Int. Conf. Robot. Autom. (ICRA)}, 2011, pp. 3400--3407.
+
+\bibitem{garrido2014} S. Garrido-Jurado, R. Mu\~noz-Salinas, F. J. Madrid-Cuevas, and M. J. Mar\'in-Jim\'enez, ``Automatic generation and detection of highly reliable fiducial markers under occlusion,'' \emph{Pattern Recognit.}, vol. 47, no. 6, pp. 2280--2292, Jun. 2014.
+
+\bibitem{wagner2008} D. Wagner, G. Reitmayr, A. Mulloni, T. Drummond, and D. Schmalstieg, ``Pose tracking from natural features on mobile phones,'' in \emph{Proc. 7th IEEE/ACM Int. Symp. Mixed Augmented Reality (ISMAR)}, 2008, pp. 125--134.
+
+\bibitem{macintyre2011} B. MacIntyre, A. Hill, H. Rouzati, M. Gandy, and B. Davidson, ``The Argon AR web browser and standards-based AR application environment,'' in \emph{Proc. 10th IEEE Int. Symp. Mixed Augmented Reality (ISMAR)}, 2011, pp. 65--74.
+
+\bibitem{qiao2019} X. Qiao, P. Ren, S. Dustdar, L. Liu, H. Ma, and J. Chen, ``Web AR: A promising future for mobile augmented reality---State of the art, challenges, and insights,'' \emph{Proc. IEEE}, vol. 107, no. 4, pp. 651--666, Apr. 2019.
+
+\bibitem{nakajima1988} S. Nakajima, \emph{Introduction to TPM: Total Productive Maintenance}. Cambridge, MA, USA: Productivity Press, 1988.
+
+\bibitem{jardine2006} A. K. S. Jardine, D. Lin, and D. Banjevic, ``A review on machinery diagnostics and prognostics implementing condition-based maintenance,'' \emph{Mech. Syst. Signal Process.}, vol. 20, no. 7, pp. 1483--1510, Oct. 2006.
+
+\bibitem{mobley2002} R. K. Mobley, \emph{An Introduction to Predictive Maintenance}, 2nd ed. Oxford, U.K.: Butterworth-Heinemann, 2002.
+
+\bibitem{iso10816} \emph{Mechanical Vibration---Evaluation of Machine Vibration by Measurements on Non-Rotating Parts---Part 3: Industrial Machines}, ISO 10816-3:2009.
+
+\bibitem{bettner2001} P. Bettner and M. Terrano, ``1500 archers on a 28.8: Network programming in Age of Empires and beyond,'' presented at the Game Developers Conf. (GDC), 2001.
+
+\bibitem{isa182} \emph{Management of Alarm Systems for the Process Industries}, ANSI/ISA-18.2-2016, International Society of Automation, 2016.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,5 +1,5 @@
 import type * as ThreeModule from "three";
-import { lineFlow, lineIds, specFor } from "../plant.ts";
+import { lineFlow, lineIds, specFor, utilityIds } from "../plant.ts";
 import { machineById } from "../sim/engine.ts";
 import type { PlantState } from "../sim/engine.ts";
 import { Kit } from "./kit.ts";
@@ -22,6 +22,10 @@ export const plantLayout = lineIds.map((line, lineIndex) => ({
     x: (index - (flow.length - 1) / 2) * MACHINE_PITCH,
   })),
 }));
+
+/** Utilities stand in the corner beside the shortest line, clear of its pallet. */
+export const utilityLayout = utilityIds.map((machineId, index) => ({ machineId, x: 1.0, z: (lineIds.length - 1) / 2 * LINE_SPACING - index * 0.4 }));
+const FLOOR_WIDTH = 2.7;
 
 type Queue = { parts: ThreeModule.Mesh[]; from: number; to: number; z: number; line: string; index: number };
 
@@ -62,14 +66,14 @@ export function createPlantModel(T: Three): PlantInstance {
   const object = new T.Group();
   const font = plateFont();
 
-  const floor = kit.box(object, 1.9, 0.02, 1.5, new T.MeshStandardMaterial({ color: 0xaeb2ab, roughness: 0.9 }), 0, -0.01, 0);
+  const floor = kit.box(object, FLOOR_WIDTH, 0.02, 1.5, new T.MeshStandardMaterial({ color: 0xaeb2ab, roughness: 0.9 }), 0, -0.01, 0);
   floor.castShadow = false;
   const laneMaterial = new T.MeshStandardMaterial({ color: 0xe0a40f, roughness: 0.7 });
   const sun = new T.DirectionalLight(0xffffff, 1.35);
   sun.position.set(0.8, 1.8, 1.1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.1, far: 5 });
+  Object.assign(sun.shadow.camera, { left: -1.5, right: 1.5, top: 1.2, bottom: -1.2, near: 0.1, far: 5 });
   sun.shadow.bias = -0.0006;
   sun.target = object;
   object.add(sun);
@@ -140,6 +144,31 @@ export function createPlantModel(T: Three): PlantInstance {
         queues.push({ parts, from, to, z: lane.z, line: lane.line, index });
       }
     });
+  }
+
+  // Plant utilities: placed on their own, with no conveyor or pallet.
+  for (const { machineId, x, z } of utilityLayout) {
+    const spec = specFor(machineId);
+    if (!spec) continue;
+    const twin = createTwin(T, spec.kind, { mini: true });
+    twin.object.scale.setScalar(MINI_SCALE);
+    twin.object.position.set(x, 0, z);
+    object.add(twin.object);
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 80;
+    const texture = new T.CanvasTexture(canvas);
+    texture.colorSpace = T.SRGBColorSpace;
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: texture, depthTest: false }));
+    tag.scale.set(0.075, 0.047, 1);
+    tag.position.set(x, twin.model.height * MINI_SCALE + 0.09, z);
+    tag.renderOrder = 5;
+    object.add(tag);
+    const hit = new T.Mesh(new T.BoxGeometry(0.34, 0.4, 0.34), new T.MeshBasicMaterial({ visible: false }));
+    hit.position.set(x, 0.2, z);
+    hit.userData.machineId = machineId;
+    object.add(hit);
+    minis.push({ machineId, twin, tag, canvas, hit });
   }
 
   let tagClock = 0;

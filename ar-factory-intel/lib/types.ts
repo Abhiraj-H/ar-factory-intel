@@ -2,6 +2,8 @@ export type MachineStatus = "healthy" | "attention" | "critical";
 
 export type HistoryPoint = {
   date: string;
+  /** Shown instead of the date for recorded history that is not daily. */
+  label?: string;
   temperature: number;
   vibration: number;
   oee: number;

@@ -5,12 +5,14 @@
 import {
   ATTENTION_RISK,
   CRITICAL_RISK,
-  TEMPERATURE_LIMIT,
-  VIBRATION_LIMIT,
+  TRIP_TEMPERATURE,
+  TRIP_VIBRATION,
   calculateFailureProbability,
   clamp,
 } from "../risk.ts";
-import { lineFlow, lineIds, machineSpecs } from "../plant.ts";
+import { calibration } from "../data/calibration.ts";
+import { lineFlow, lineIds, machineSpecs, utilityIds } from "../plant.ts";
+import { channelsFor, faultSample, formatReading, healthySample, recordingFor } from "../recordings.ts";
 import type { LineId, MachineSpec } from "../plant.ts";
 import type { MachineStatus } from "../types";
 
@@ -24,8 +26,18 @@ export const BUFFER_CAPACITY = 8;
 export const MIN_SPEED = 0.6;
 export const MAX_SPEED = 1.25;
 const AMBIENT_TEMPERATURE = 31;
-const TRIP_TEMPERATURE = 96;
-const TRIP_VIBRATION = 6.2;
+/**
+ * A developing fault plays out this many times faster than real time, so a demo fault trips in
+ * seconds rather than half an hour. Normal running is not sped up.
+ */
+export const DEMO_FAULT_SPEEDUP = 60;
+// Thermal response, fitted to the UCI hydraulic test rig (lib/data/calibration.ts): per-second
+// rates of first-order lags with the measured time constants.
+const RUNNING_THERMAL_RATE = 1 / calibration.runningTau;
+const STOPPED_THERMAL_RATE = 1 / calibration.stoppedTau;
+const COOLANT_LOSS_RATE = DEMO_FAULT_SPEEDUP / calibration.coolantLossTau;
+const TEMPERATURE_NOISE = calibration.temperatureNoise;
+const VIBRATION_NOISE = calibration.vibrationNoise;
 const TECHNICIAN_DISPATCH_SECONDS = 240;
 const TECHNICIAN_SERVICE_SECONDS = 150;
 const PLANNED_SERVICE_SECONDS = 180;
@@ -69,6 +81,8 @@ export type MachineRuntime = {
   completedCycles: number;
   temperatureAlarm: boolean;
   vibrationAlarm: boolean;
+  /** Plant time the recorded failure started replaying, for machines driven by a recording. */
+  faultStartedAt: number | null;
 };
 
 export type PlantState = {
@@ -123,14 +137,16 @@ export function createPlant(shiftIndex: number): PlantState {
 
   plant.machines = machineSpecs.map((spec) => {
     const wear = clamp(spec.initialWear + noise(plant, 0.08), 0.02, 0.85);
+    const recording = recordingFor(spec.machineId);
+    const start = recording ? healthySample(recording, shiftIndex, 0) : null;
     return {
       spec,
       state: "running",
       holding: false,
       progress: 0,
       wear,
-      temperature: heatFromWear(spec, wear, 1),
-      vibration: vibrationFromWear(spec, wear, 1),
+      temperature: start ? start.temperature : heatFromWear(spec, wear, 1),
+      vibration: start ? start.vibration : vibrationFromWear(spec, wear, 1),
       speed: 1,
       good: 0,
       scrap: 0,
@@ -144,6 +160,7 @@ export function createPlant(shiftIndex: number): PlantState {
       completedCycles: 0,
       temperatureAlarm: false,
       vibrationAlarm: false,
+      faultStartedAt: null,
     };
   });
 
@@ -165,6 +182,11 @@ function log(plant: PlantState, machineId: string | null, severity: EventSeverit
 export function oeeOf(plant: PlantState, machine: MachineRuntime) {
   const elapsed = Math.max(1, plant.t);
   const operating = Math.max(1, elapsed - machine.downSeconds);
+  // A utility makes no parts, so its effectiveness is its availability.
+  if (machine.spec.line === null) {
+    const availability = operating / elapsed;
+    return { availability, performance: 1, quality: 1, oee: availability };
+  }
   const count = machine.good + machine.scrap;
   const availability = operating / elapsed;
   const performance = clamp((count * (machine.spec.cycleTime / MAX_SPEED)) / operating);
@@ -175,7 +197,7 @@ export function oeeOf(plant: PlantState, machine: MachineRuntime) {
 const level = { healthy: 0, attention: 1, critical: 2 } as const;
 
 function updateHealth(plant: PlantState, machine: MachineRuntime) {
-  machine.risk = calculateFailureProbability(machine.temperature, machine.vibration, oeeOf(plant, machine).oee);
+  machine.risk = calculateFailureProbability(machine.temperature, machine.vibration, oeeOf(plant, machine).oee, channelsFor(machine.spec.machineId));
   if (machine.state === "fault") {
     machine.status = "critical";
     return;
@@ -192,9 +214,10 @@ function trip(plant: PlantState, machine: MachineRuntime, fault: FaultKind) {
   machine.fault = fault;
   machine.faultAt = plant.t;
   machine.condition = null;
+  const channels = channelsFor(machine.spec.machineId);
   const reason = {
-    overheat: `tripped on over-temperature at ${machine.temperature.toFixed(1)} °C`,
-    bearing: `tripped on vibration at ${machine.vibration.toFixed(1)} mm/s`,
+    overheat: `tripped on over-temperature at ${formatReading(channels.temperature, machine.temperature)}`,
+    bearing: `tripped on ${channels.vibration.label.toLowerCase()} at ${formatReading(channels.vibration, machine.vibration)}`,
     jam: "stopped: part jammed in the work zone",
   }[fault];
   log(plant, machine.spec.machineId, "critical", `${machine.spec.name} ${reason}`);
@@ -205,13 +228,14 @@ function startService(plant: PlantState, machine: MachineRuntime, seconds: numbe
   machine.serviceUntil = plant.t + seconds;
   machine.fault = null;
   machine.condition = null;
+  machine.faultStartedAt = null;
   log(plant, machine.spec.machineId, "info", message);
 }
 
-function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId, position: number) {
+function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId | null, position: number) {
   const { spec } = machine;
-  const flow = lineFlow[line];
-  const buffers = plant.buffers[line];
+  const flow = line ? lineFlow[line] : [];
+  const buffers = line ? plant.buffers[line] : [];
 
   if (machine.state === "maintenance") {
     machine.downSeconds += 1;
@@ -226,6 +250,10 @@ function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId, p
     if (machine.faultAt !== null && plant.t - machine.faultAt >= TECHNICIAN_DISPATCH_SECONDS) {
       startService(plant, machine, TECHNICIAN_SERVICE_SECONDS, `Technician servicing ${spec.name}`);
     }
+  } else if (line === null) {
+    // A utility runs whenever it is not stopped; it wears with running time.
+    machine.state = "running";
+    machine.wear = Math.min(1, machine.wear + spec.wearRate * machine.speed * machine.speed);
   } else {
     if (!machine.holding && (position === 0 || buffers[position - 1] > 0)) {
       if (position > 0) buffers[position - 1] -= 1;
@@ -247,7 +275,7 @@ function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId, p
           if (scrapped) machine.scrap += 1;
           else {
             machine.good += 1;
-            if (last) plant.shipped[line] += 1;
+            if (last) plant.shipped[line as LineId] += 1;
             else buffers[position] += 1;
           }
           machine.holding = false;
@@ -259,36 +287,29 @@ function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId, p
     }
   }
 
-  // Thermal and mechanical response. Developing conditions push hard so a fault plays out in seconds.
   const running = machine.state === "running";
   const stopped = machine.state === "fault" || machine.state === "maintenance";
-  let targetTemperature = heatFromWear(spec, machine.wear, machine.speed);
-  if (stopped) targetTemperature = AMBIENT_TEMPERATURE + (targetTemperature - AMBIENT_TEMPERATURE) * 0.45;
-  if (machine.condition === "coolant") targetTemperature += 38;
-  if (machine.fault === "overheat") targetTemperature += 14;
-  const thermalRate = machine.condition === "coolant" ? 0.07 : stopped ? 0.006 : 0.012;
-  machine.temperature += (targetTemperature - machine.temperature) * thermalRate + noise(plant, 0.12);
+  if (recordingFor(spec.machineId)) replayReadings(plant, machine, running, stopped);
+  else simulateReadings(plant, machine, running, stopped);
 
-  let targetVibration = running ? vibrationFromWear(spec, machine.wear, machine.speed) : stopped ? 0.2 : spec.nominalVibration * 0.6;
-  if (machine.condition === "bearing" && running) targetVibration += 5.5;
-  const vibrationRate = machine.condition === "bearing" ? 0.08 : 0.15;
-  machine.vibration = Math.max(0.1, machine.vibration + (targetVibration - machine.vibration) * vibrationRate + noise(plant, 0.05));
-
+  const channels = channelsFor(spec.machineId);
   if (!stopped) {
-    if (machine.temperature >= TRIP_TEMPERATURE) trip(plant, machine, "overheat");
-    else if (machine.vibration >= TRIP_VIBRATION) trip(plant, machine, "bearing");
+    if (channels.temperature.trip !== null && machine.temperature >= channels.temperature.trip) trip(plant, machine, "overheat");
+    else if (channels.vibration.trip !== null && machine.vibration >= channels.vibration.trip) trip(plant, machine, "bearing");
   }
 
-  if (!machine.temperatureAlarm && machine.temperature >= TEMPERATURE_LIMIT) {
+  const temperatureLimit = channels.temperature.alarm;
+  if (!machine.temperatureAlarm && machine.temperature >= temperatureLimit) {
     machine.temperatureAlarm = true;
-    log(plant, spec.machineId, "warning", `${spec.name} temperature high, ${machine.temperature.toFixed(1)} °C`);
-  } else if (machine.temperatureAlarm && machine.temperature < TEMPERATURE_LIMIT - 2) {
+    log(plant, spec.machineId, "warning", `${spec.name} ${channels.temperature.label.toLowerCase()} high, ${formatReading(channels.temperature, machine.temperature)}`);
+  } else if (machine.temperatureAlarm && machine.temperature < temperatureLimit - 2) {
     machine.temperatureAlarm = false;
   }
-  if (!machine.vibrationAlarm && machine.vibration >= VIBRATION_LIMIT) {
+  const vibrationLimit = channels.vibration.alarm;
+  if (!machine.vibrationAlarm && machine.vibration >= vibrationLimit) {
     machine.vibrationAlarm = true;
-    log(plant, spec.machineId, "warning", `${spec.name} vibration high, ${machine.vibration.toFixed(1)} mm/s`);
-  } else if (machine.vibrationAlarm && machine.vibration < VIBRATION_LIMIT - 0.3) {
+    log(plant, spec.machineId, "warning", `${spec.name} ${channels.vibration.label.toLowerCase()} high, ${formatReading(channels.vibration, machine.vibration)}`);
+  } else if (machine.vibrationAlarm && machine.vibration < vibrationLimit * 0.93) {
     machine.vibrationAlarm = false;
   }
 
@@ -305,13 +326,56 @@ function stepMachine(plant: PlantState, machine: MachineRuntime, line: LineId, p
     const incidentChance = 1.2e-5 + 9e-4 * Math.max(0, machine.risk - 0.42);
     const roll = random(plant);
     if (!machine.condition && roll < incidentChance) {
-      machine.condition = machine.temperature - spec.nominalTemperature > machine.vibration * 4 ? "coolant" : "bearing";
+      if (recordingFor(spec.machineId)) {
+        machine.condition = "coolant";
+        machine.faultStartedAt = plant.t;
+      } else {
+        machine.condition = machine.temperature - spec.nominalTemperature > machine.vibration * 4 ? "coolant" : "bearing";
+      }
     } else if (roll > 1 - 8e-6) {
       trip(plant, machine, "jam");
     } else if (machine.wear >= 0.92) {
       startService(plant, machine, PLANNED_SERVICE_SECONDS, `Planned maintenance on ${spec.name}`);
     }
   }
+}
+
+/** Simulated machines: first-order thermal and vibration response to wear, speed and faults. */
+function simulateReadings(plant: PlantState, machine: MachineRuntime, running: boolean, stopped: boolean) {
+  const { spec } = machine;
+  let targetTemperature = heatFromWear(spec, machine.wear, machine.speed);
+  if (stopped) targetTemperature = AMBIENT_TEMPERATURE + (targetTemperature - AMBIENT_TEMPERATURE) * 0.45;
+  if (machine.condition === "coolant") targetTemperature += 38;
+  if (machine.fault === "overheat") targetTemperature += 14;
+  const thermalRate = machine.condition === "coolant" ? COOLANT_LOSS_RATE : stopped ? STOPPED_THERMAL_RATE : RUNNING_THERMAL_RATE;
+  machine.temperature += (targetTemperature - machine.temperature) * thermalRate + noise(plant, TEMPERATURE_NOISE);
+
+  let targetVibration = running ? vibrationFromWear(spec, machine.wear, machine.speed) : stopped ? 0.2 : spec.nominalVibration * 0.6;
+  // A failing bearing drives the reading into ISO 10816-3 zone D, where the machine trips.
+  if (machine.condition === "bearing" && running) targetVibration = Math.max(targetVibration + 5.5, TRIP_VIBRATION + 0.9);
+  const vibrationRate = machine.condition === "bearing" ? 0.08 : 0.15;
+  machine.vibration = Math.max(0.1, machine.vibration + (targetVibration - machine.vibration) * vibrationRate + noise(plant, VIBRATION_NOISE));
+}
+
+/**
+ * Recorded machines: readings come from the real recording. Normal running replays it in real
+ * time; a fault replays the recorded failure from its start, sped up. Stopped, the machine
+ * cools back towards normal with the fitted time constant and its drive reads near zero.
+ */
+function replayReadings(plant: PlantState, machine: MachineRuntime, running: boolean, stopped: boolean) {
+  const recording = recordingFor(machine.spec.machineId)!;
+  const normal = healthySample(recording, plant.shiftIndex, plant.t);
+  if (stopped) {
+    machine.temperature += (normal.temperature - machine.temperature) * (recording.faultSpeedup / calibration.runningTau);
+    machine.vibration += (0.05 - machine.vibration) * 0.3;
+    return;
+  }
+  const reading = machine.condition === "coolant" && machine.faultStartedAt !== null
+    ? faultSample(recording, plant.t - machine.faultStartedAt)
+    : normal;
+  machine.temperature = reading.temperature;
+  // Waiting for parts, the drive idles at part load.
+  machine.vibration = running ? reading.vibration : reading.vibration * 0.7;
 }
 
 export function stepPlant(plant: PlantState) {
@@ -323,6 +387,10 @@ export function stepPlant(plant: PlantState) {
       const machine = machineById(plant, flow[position]);
       if (machine) stepMachine(plant, machine, line, position);
     }
+  }
+  for (const machineId of utilityIds) {
+    const machine = machineById(plant, machineId);
+    if (machine) stepMachine(plant, machine, null, 0);
   }
 }
 
@@ -340,12 +408,18 @@ export function simulateUntil(now: number, plant?: PlantState) {
 export function startCondition(plant: PlantState, machineId: string, condition: Condition) {
   const machine = machineById(plant, machineId);
   if (!machine || machine.state === "fault" || machine.state === "maintenance") return;
+  const recording = recordingFor(machine.spec.machineId);
+  // A recorded machine can only develop the failure its recording holds.
+  if (recording && condition !== "coolant") return;
   machine.condition = condition;
+  if (recording) machine.faultStartedAt = plant.t;
   log(
     plant,
     machine.spec.machineId,
     "warning",
-    condition === "coolant" ? `${machine.spec.name} coolant flow lost` : `${machine.spec.name} spindle bearing degrading`,
+    recording
+      ? `${machine.spec.name}: ${recording.faultAlarm.toLowerCase()} (replaying recorded failure)`
+      : condition === "coolant" ? `${machine.spec.name} coolant flow lost` : `${machine.spec.name} spindle bearing degrading`,
   );
 }
 
@@ -363,6 +437,7 @@ export function lockOut(plant: PlantState, machineId: string) {
   machine.state = "maintenance";
   machine.serviceUntil = null;
   machine.condition = null;
+  machine.faultStartedAt = null;
   // The fault stays recorded until the repair is signed off.
   if (reason === "coolant") machine.fault = "overheat";
   else if (reason === "bearing") machine.fault = "bearing";
@@ -387,8 +462,9 @@ export function completeRepair(plant: PlantState, machineId: string) {
   startService(plant, machine, GUIDED_REPAIR_SERVICE_SECONDS, `Guided repair completed on ${machine.spec.name}, restarting`);
   // The procedure has the technician wait for it to cool and fix the cause, so it restarts serviced.
   machine.wear = 0.04;
-  machine.temperature = heatFromWear(machine.spec, machine.wear, 1) - 6;
-  machine.vibration = 0.2;
+  const recording = recordingFor(machine.spec.machineId);
+  machine.temperature = recording ? healthySample(recording, plant.shiftIndex, plant.t).temperature : heatFromWear(machine.spec, machine.wear, 1) - 6;
+  machine.vibration = recording ? 0.05 : 0.2;
   machine.temperatureAlarm = false;
   machine.vibrationAlarm = false;
 }

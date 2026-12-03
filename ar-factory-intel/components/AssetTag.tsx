@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandMark } from "./Brand";
 import { PLANT_MARKER_ID } from "@/lib/markers";
-import { PLANT_NAME, PLANT_SITE, lineNames, specFor } from "@/lib/plant";
+import { PLANT_NAME, PLANT_SITE, lineIds, locationOf, machineSpecs, specFor } from "@/lib/plant";
 
 /** A printable asset tag: the AR code plus the data a technician expects on an equipment label. */
 export function AssetTag({ targetId, links = false }: { targetId: string; links?: boolean }) {
@@ -26,12 +26,12 @@ export function AssetTag({ targetId, links = false }: { targetId: string; links?
               <dt>Site</dt>
               <dd>{PLANT_SITE}</dd>
               <dt>Shows</dt>
-              <dd>All 3 lines and 8 machines</dd>
+              <dd>All {lineIds.length} lines and {machineSpecs.length} machines</dd>
             </>
           ) : spec ? (
             <>
-              <dt>Line</dt>
-              <dd>{spec.line} · {lineNames[spec.line]}</dd>
+              <dt>{spec.line ? "Line" : "Area"}</dt>
+              <dd>{locationOf(spec).replace(/^Line /, "")}</dd>
               <dt>Model</dt>
               <dd>{spec.model}</dd>
               <dt>Serial</dt>

@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { MachinePlate } from "./MachinePlate";
 import { count } from "@/lib/format";
-import { lineFlow, lineNames, specFor } from "@/lib/plant";
+import { lineFlow, lineNames, specFor, utilityIds } from "@/lib/plant";
 import type { LineId } from "@/lib/plant";
 import { BUFFER_CAPACITY } from "@/lib/sim/engine";
 import { usePlant } from "@/lib/sim/store";
@@ -53,5 +53,30 @@ function Buffer({ level }: { level: number | null }) {
         ))}
       </span>
     </div>
+  );
+}
+
+/** Machines that serve the whole plant rather than one line, such as the air compressor. */
+export function UtilitySection() {
+  if (!utilityIds.length) return null;
+  return (
+    <section className="line" aria-labelledby="line-utilities">
+      <header className="line-head">
+        <h2 id="line-utilities">
+          <span className="line-letter" aria-hidden="true">U</span>
+          <span>
+            Utilities <span className="line-name">Serve every line</span>
+          </span>
+        </h2>
+        <p className="stamp">{utilityIds.map((id) => specFor(id)?.name).join(" · ")}</p>
+      </header>
+      <ol className="line-flow utility-flow">
+        {utilityIds.map((machineId) => (
+          <li key={machineId} className="line-station">
+            <MachinePlate machineId={machineId} />
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

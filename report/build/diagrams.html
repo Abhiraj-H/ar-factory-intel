@@ -1,0 +1,66 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0;background:#fff;font-family:"Times New Roman",serif;color:#000}
+.d{display:inline-block;padding:16px;background:#fff}
+svg text{font-family:"Times New Roman",serif}
+</style></head><body>
+<div class="d" id="arch"><svg width="900" height="620" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z"/></marker></defs>
+<style>.b{fill:#fff;stroke:#000;stroke-width:1.4}.g{fill:#eee;stroke:#000;stroke-width:1.4}.l{stroke:#000;stroke-width:1.4;fill:none;marker-end:url(#a)}.t{font-size:15px;text-anchor:middle}.s{font-size:12.5px;text-anchor:middle}.h{font-size:13px;font-weight:bold;text-anchor:start;letter-spacing:.5px}.dash{fill:none;stroke:#000;stroke-dasharray:5 4}</style>
+<rect class="dash" x="10" y="10" width="880" height="122"/><text class="h" x="20" y="30">PRESENTATION LAYER (any browser: phone, laptop, projector)</text>
+<rect class="b" x="25" y="45" width="160" height="72"/><text class="t" x="105" y="72">Plant board  /</text><text class="s" x="105" y="92">OEE, alarms, event log,</text><text class="s" x="105" y="107">lines and buffers</text>
+<rect class="b" x="200" y="45" width="160" height="72"/><text class="t" x="280" y="72">AR scanner  /scan</text><text class="s" x="280" y="92">camera + 11 barcode tags,</text><text class="s" x="280" y="107">bottom sheet, repair</text>
+<rect class="b" x="375" y="45" width="160" height="72"/><text class="t" x="455" y="72">3D twin  /twin/:id</text><text class="s" x="455" y="92">same twin without camera,</text><text class="s" x="455" y="107">history chart, controls</text>
+<rect class="b" x="550" y="45" width="150" height="72"/><text class="t" x="625" y="72">Asset tags  /marker</text><text class="s" x="625" y="92">printable tags with</text><text class="s" x="625" y="107">plate data</text>
+<rect class="b" x="715" y="45" width="160" height="72"/><text class="t" x="795" y="72">REST API (Node)</text><text class="s" x="795" y="92">/api/plant  /api/machines</text><text class="s" x="795" y="107">/api/predict</text>
+<rect class="dash" x="10" y="160" width="880" height="122"/><text class="h" x="20" y="180">RUNTIME (each browser, and the server for the API)</text>
+<rect class="g" x="25" y="195" width="400" height="72"/><text class="t" x="225" y="222">Plant store (one per device)</text><text class="s" x="225" y="242">250 ms tick advances to the wall-clock second;</text><text class="s" x="225" y="257">useSyncExternalStore for React, readFrame() at 60 fps for 3D</text>
+<rect class="g" x="440" y="195" width="260" height="72"/><text class="t" x="570" y="222">Twin renderer</text><text class="s" x="570" y="242">three.js models and effects;</text><text class="s" x="570" y="257">A-Frame 1.6.0 + AR.js 3.4.7</text>
+<rect class="g" x="715" y="195" width="160" height="72"/><text class="t" x="795" y="222">Server replay</text><text class="s" x="795" y="242">API routes replay</text><text class="s" x="795" y="257">to request time</text>
+<rect class="dash" x="10" y="310" width="880" height="140"/><text class="h" x="20" y="330">SIMULATION CORE (pure TypeScript, identical everywhere)</text>
+<rect class="b" x="25" y="345" width="270" height="90"/><text class="t" x="160" y="372">Shift clock and seed</text><text class="s" x="160" y="392">shiftAt(t): 8 h shifts from 06:00 IST</text><text class="s" x="160" y="408">seed = k · 2654435761 mod 2³²</text><text class="s" x="160" y="424">mulberry32 PRNG</text>
+<rect class="b" x="315" y="345" width="290" height="90"/><text class="t" x="460" y="372">Plant engine  stepPlant() × N</text><text class="s" x="460" y="392">3 lines + utility, buffers, wear, faults,</text><text class="s" x="460" y="408">trips, maintenance, interventions</text><text class="s" x="460" y="424">1 step = 1 s of plant time</text>
+<rect class="b" x="625" y="345" width="250" height="90"/><text class="t" x="750" y="372">Health model</text><text class="s" x="750" y="392">OEE = A × P × Q,</text><text class="s" x="750" y="408">failure-risk index, alarms,</text><text class="s" x="750" y="424">repair procedures</text>
+<rect class="dash" x="10" y="478" width="880" height="132"/><text class="h" x="20" y="498">MACHINE DATA</text>
+<rect class="b" x="25" y="513" width="400" height="82"/><text class="t" x="225" y="540">8 simulated machines</text><text class="s" x="225" y="560">first-order thermal and vibration model;</text><text class="s" x="225" y="576">noise and time constants fitted to the UCI hydraulic rig,</text><text class="s" x="225" y="590">vibration limits from ISO 10816-3</text>
+<rect class="g" x="440" y="513" width="435" height="82"/><text class="t" x="657" y="540">2 recorded machines (real data)</text><text class="s" x="657" y="560">M09 Press Brake: UCI hydraulic rig, TS1 + VS1</text><text class="s" x="657" y="576">M10 Air Compressor: UCI MetroPT-3, oil temp. + current</text><text class="s" x="657" y="590">healthy segment in real time, failure replayed sped-up</text>
+<path class="l" d="M105,160 L105,134"/><path class="l" d="M280,160 L280,134"/><path class="l" d="M520,160 L520,134"/><path class="l" d="M795,160 L795,134"/>
+<path class="l" d="M225,310 L225,284"/><path class="l" d="M570,310 L570,284"/><path class="l" d="M795,310 L795,284"/>
+<path class="l" d="M225,478 L225,452"/><path class="l" d="M657,478 L657,452"/>
+<path class="l" d="M295,390 L313,390"/><path class="l" d="M605,390 L623,390"/>
+</svg></div>
+<br>
+<div class="d" id="pipe"><svg width="900" height="330" viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z"/></marker></defs>
+<style>.b{fill:#fff;stroke:#000;stroke-width:1.4}.g{fill:#eee;stroke:#000;stroke-width:1.4}.l{stroke:#000;stroke-width:1.4;fill:none;marker-end:url(#a2)}.t{font-size:15px;text-anchor:middle;font-weight:bold}.s{font-size:12.5px;text-anchor:middle}</style>
+<rect class="g" x="10" y="20" width="200" height="120"/><text class="t" x="110" y="45">UCI 447 Hydraulic</text><text class="s" x="110" y="66">ZeMA test rig, 2,205 cycles</text><text class="s" x="110" y="82">× 60 s; TS1 oil temp. (1 Hz),</text><text class="s" x="110" y="98">VS1 vibration (1 Hz),</text><text class="s" x="110" y="114">cooler state 3 / 20 / 100 %</text>
+<rect class="g" x="10" y="180" width="200" height="120"/><text class="t" x="110" y="205">UCI 791 MetroPT-3</text><text class="s" x="110" y="226">Porto metro air compressor,</text><text class="s" x="110" y="242">1.52 M rows at ~10 s,</text><text class="s" x="110" y="258">Feb–Sep 2020; oil temp.,</text><text class="s" x="110" y="274">motor current, failure log</text>
+<rect class="b" x="260" y="80" width="230" height="160"/><text class="t" x="375" y="105">build_recordings.py</text><text class="s" x="375" y="128">per-cycle / per-minute means</text><text class="s" x="375" y="146">mean 1 Hz cycle profile</text><text class="s" x="375" y="164">healthy and failure windows</text><text class="s" x="375" y="182">alarm limits from percentiles</text><text class="s" x="375" y="200">first-order fits: τ, noise</text><text class="s" x="375" y="218">(NumPy, pandas)</text>
+<rect class="b" x="540" y="20" width="160" height="80"/><text class="t" x="620" y="48">hydraulic.ts</text><text class="s" x="620" y="70">series, channels,</text><text class="s" x="620" y="86">history, fault label</text>
+<rect class="b" x="540" y="120" width="160" height="80"/><text class="t" x="620" y="148">compressor.ts</text><text class="s" x="620" y="170">series, channels,</text><text class="s" x="620" y="186">history, fault label</text>
+<rect class="b" x="540" y="220" width="160" height="80"/><text class="t" x="620" y="248">calibration.ts</text><text class="s" x="620" y="270">τ run / stop / coolant,</text><text class="s" x="620" y="286">noise amplitudes</text>
+<rect class="g" x="745" y="40" width="145" height="110"/><text class="t" x="817" y="66">replayReadings</text><text class="s" x="817" y="88">M09, M10</text><text class="s" x="817" y="106">healthySample()</text><text class="s" x="817" y="122">faultSample()</text>
+<rect class="g" x="745" y="180" width="145" height="110"/><text class="t" x="817" y="206">simulateReadings</text><text class="s" x="817" y="228">M01–M08</text><text class="s" x="817" y="246">calibrated lags</text><text class="s" x="817" y="262">and noise</text>
+<path class="l" d="M210,80 L258,130"/><path class="l" d="M210,240 L258,190"/>
+<path class="l" d="M490,120 L538,60"/><path class="l" d="M490,160 L538,160"/><path class="l" d="M490,200 L538,260"/>
+<path class="l" d="M700,60 L743,85"/><path class="l" d="M700,160 L743,110"/><path class="l" d="M700,260 L743,235"/>
+</svg></div>
+<br>
+<div class="d" id="state"><svg width="900" height="400" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z"/></marker></defs>
+<style>.b{fill:#fff;stroke:#000;stroke-width:1.6}.l{stroke:#000;stroke-width:1.4;fill:none;marker-end:url(#a3)}.t{font-size:17px;text-anchor:middle;font-weight:bold}.s{font-size:13px;text-anchor:middle}.e{font-size:13px;font-style:italic}</style>
+<rect class="b" x="340" y="160" width="180" height="70" rx="30"/><text class="t" x="430" y="200">RUNNING</text>
+<rect class="b" x="40" y="40" width="160" height="60" rx="26"/><text class="t" x="120" y="76">STARVED</text>
+<rect class="b" x="40" y="290" width="160" height="60" rx="26"/><text class="t" x="120" y="326">BLOCKED</text>
+<rect class="b" x="680" y="40" width="180" height="60" rx="26"/><text class="t" x="770" y="76">FAULT (TRIPPED)</text>
+<rect class="b" x="680" y="290" width="180" height="60" rx="26"/><text class="t" x="770" y="326">MAINTENANCE</text>
+<path class="l" d="M340,180 L200,85"/><text class="e" x="275" y="152" text-anchor="end">upstream buffer empty</text>
+<path class="l" d="M200,60 L380,158"/><text class="e" x="250" y="60">part arrives</text>
+<path class="l" d="M340,215 L200,305"/><text class="e" x="262" y="245" text-anchor="end">downstream buffer full</text>
+<path class="l" d="M200,330 L390,232"/><text class="e" x="270" y="330">slot frees</text>
+<path class="l" d="M520,175 L680,85"/><text class="e" x="605" y="112" text-anchor="end">T ≥ trip, V ≥ trip, jam</text>
+<path class="l" d="M770,100 L770,288"/><text class="e" x="780" y="185">240 s dispatch</text><text class="e" x="780" y="202">or guided repair</text>
+<path class="l" d="M680,315 L500,232"/><text class="e" x="500" y="330">150 s service,</text><text class="e" x="500" y="346">wear reset to 0.04</text>
+<path class="l" d="M520,215 L690,292"/><text class="e" x="610" y="235">wear ≥ 0.92</text>
+<text class="s" x="430" y="390">Conditions (coolant loss / cooler failure, bearing degradation) develop while RUNNING and drive T or V toward the trip limit.</text>
+</svg></div>
+</body></html>

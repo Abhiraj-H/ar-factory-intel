@@ -5,15 +5,33 @@ import { Box, OctagonAlert, Tag, TriangleAlert, Wrench } from "lucide-react";
 import { Gauge } from "./Gauge";
 import { alarmOf, stateText } from "@/lib/alarms";
 import type { Severity } from "@/lib/alarms";
-import { celsius, count, mmPerSecond, percent } from "@/lib/format";
+import { count, percent } from "@/lib/format";
 import { specFor } from "@/lib/plant";
-import { ATTENTION_RISK, CRITICAL_RISK, TEMPERATURE_LIMIT, VIBRATION_LIMIT } from "@/lib/risk";
+import { channelsFor, formatReading, gaugeScale, recordingFor } from "@/lib/recordings";
+import type { Channel } from "@/lib/recordings";
+import { ATTENTION_RISK, CRITICAL_RISK } from "@/lib/risk";
 import { useMachine } from "@/lib/sim/store";
 import type { MachineSnapshot } from "@/lib/sim/snapshot";
 
-// Gauge scales: temperature 20-110 °C, vibration 0-8 mm/s.
-const temperatureScale = (value: number) => (value - 20) / 90;
-const vibrationScale = (value: number) => value / 8;
+/** A reading against its own channel's scale and alarm level. */
+export function ReadingField({ channel, value }: { channel: Channel; value: number | null }) {
+  return (
+    <Field label={channel.label} value={value === null ? "—" : formatReading(channel, value)} alarm={value !== null && value >= channel.alarm}>
+      <Gauge value={value === null ? null : gaugeScale(channel, value)} limit={gaugeScale(channel, channel.alarm)} label={`${channel.label}, limit ${channel.alarm} ${channel.unit}`} />
+    </Field>
+  );
+}
+
+/** Marks a machine whose readings come from a real recording, with the dataset it replays. */
+export function RecordedBadge({ machineId }: { machineId: string }) {
+  const recording = recordingFor(machineId);
+  if (!recording) return null;
+  return (
+    <a className="recorded-badge stamp" href={recording.url} target="_blank" rel="noreferrer" title={recording.citation}>
+      Real data · {recording.title}
+    </a>
+  );
+}
 
 export const severityIcon: Record<Severity, typeof OctagonAlert | null> = {
   critical: OctagonAlert,
@@ -58,22 +76,28 @@ export function Field({ label, value, note, alarm, wide, children }: { label: st
 }
 
 /** The five readings every plate carries, ruled like the fields on a rating plate. */
-export function MachineFields({ machine }: { machine: MachineSnapshot | null }) {
+export function MachineFields({ machine, machineId }: { machine: MachineSnapshot | null; machineId: string }) {
   const m = machine;
+  const channels = channelsFor(machineId);
+  const utility = specFor(machineId)?.line === null;
   return (
     <dl className="plate-fields">
+      {utility ? (
+        <Field label="Availability" value={m ? percent(m.availability) : "—"} note="this shift" wide>
+          <Gauge value={m?.availability ?? null} mark={0.95} label="Availability this shift" />
+        </Field>
+      ) : (
+        <>
       <Field label="Good parts" value={m ? count(m.good) : "—"} note={m ? `of ${count(m.targetToDate)} due` : undefined}>
         <Gauge value={m ? m.good / Math.max(1, m.targetToDate * 1.25) : null} mark={0.8} label="Good parts against target" />
       </Field>
       <Field label="OEE" value={m ? percent(m.oee) : "—"} note={m ? `A ${percent(m.availability)} · P ${percent(m.performance)} · Q ${percent(m.quality)}` : undefined}>
         <Gauge value={m?.oee ?? null} mark={0.85} label="OEE against 85% world-class" />
       </Field>
-      <Field label="Temperature" value={m ? celsius(m.temperature) : "—"} alarm={m ? m.temperature >= TEMPERATURE_LIMIT : false}>
-        <Gauge value={m ? temperatureScale(m.temperature) : null} limit={temperatureScale(TEMPERATURE_LIMIT)} label={`Temperature, limit ${TEMPERATURE_LIMIT} °C`} />
-      </Field>
-      <Field label="Vibration" value={m ? mmPerSecond(m.vibration) : "—"} alarm={m ? m.vibration >= VIBRATION_LIMIT : false}>
-        <Gauge value={m ? vibrationScale(m.vibration) : null} limit={vibrationScale(VIBRATION_LIMIT)} label={`Vibration, limit ${VIBRATION_LIMIT} mm/s`} />
-      </Field>
+        </>
+      )}
+      <ReadingField channel={channels.temperature} value={m ? m.temperature : null} />
+      <ReadingField channel={channels.vibration} value={m ? m.vibration : null} />
       <Field label="Failure risk" value={m ? percent(m.risk) : "—"} note="next 24 h" alarm={m?.status === "critical"} wide>
         <Gauge value={m?.risk ?? null} warn={ATTENTION_RISK} limit={CRITICAL_RISK} label="Failure risk with warning and alarm thresholds" />
       </Field>
@@ -99,7 +123,8 @@ export function MachinePlate({ machineId }: { machineId: string }) {
         </div>
         <StateChip machine={machine} />
       </header>
-      <MachineFields machine={machine} />
+      <MachineFields machine={machine} machineId={machineId} />
+      <RecordedBadge machineId={machineId} />
       <footer className="plate-foot">
         <span className="stamp">
           S/N {spec.serial} · {spec.year} · {spec.ratedPower}

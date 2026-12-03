@@ -7,8 +7,10 @@ import type { MachineStatus } from "../types";
 export type MachineSnapshot = {
   machineId: string;
   name: string;
-  line: LineId;
+  line: LineId | null;
   kind: MachineKind;
+  /** True when the readings are replayed from a real recording rather than simulated. */
+  recorded: boolean;
   model: string;
   serial: string;
   year: number;
@@ -66,6 +68,7 @@ export function snapshotOf(plant: PlantState): PlantSnapshot {
       name: spec.name,
       line: spec.line,
       kind: spec.kind,
+      recorded: spec.recording !== undefined,
       model: spec.model,
       serial: spec.serial,
       year: spec.year,
@@ -81,7 +84,7 @@ export function snapshotOf(plant: PlantState): PlantSnapshot {
       wear: machine.wear,
       good: machine.good,
       scrap: machine.scrap,
-      targetToDate: Math.round((plant.t / spec.cycleTime) * TARGET_EFFICIENCY),
+      targetToDate: spec.line === null ? 0 : Math.round((plant.t / spec.cycleTime) * TARGET_EFFICIENCY),
       ...oee,
       downtimeMinutes: Math.round(machine.downSeconds / 60),
       serviceSecondsLeft: machine.serviceUntil === null ? null : Math.max(0, machine.serviceUntil - plant.t),
@@ -97,6 +100,8 @@ export function snapshotOf(plant: PlantState): PlantSnapshot {
     shipped: plant.shipped[id],
   }));
 
+  // Plant OEE and output count the production machines; utilities make no parts.
+  const production = machines.filter((machine) => machine.line !== null);
   return {
     t: plant.t,
     shiftName: shiftAt(plant.shiftStart).name,
@@ -106,9 +111,9 @@ export function snapshotOf(plant: PlantState): PlantSnapshot {
     lines,
     events: plant.events.map((event) => ({ ...event })),
     totals: {
-      oee: machines.reduce((total, machine) => total + machine.oee, 0) / machines.length,
-      good: machines.reduce((total, machine) => total + machine.good, 0),
-      targetToDate: machines.reduce((total, machine) => total + machine.targetToDate, 0),
+      oee: production.reduce((total, machine) => total + machine.oee, 0) / production.length,
+      good: production.reduce((total, machine) => total + machine.good, 0),
+      targetToDate: production.reduce((total, machine) => total + machine.targetToDate, 0),
       alarms: machines.filter((machine) => machine.status !== "healthy").length,
       stopped: machines.filter((machine) => machine.state === "fault" || machine.state === "maintenance").length,
     },

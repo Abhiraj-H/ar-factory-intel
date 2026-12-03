@@ -1,5 +1,5 @@
-import { abnormalReadings } from "./risk.ts";
-import { celsius, mmPerSecond, percent } from "./format.ts";
+import { percent } from "./format.ts";
+import { abnormalChannels, channelsFor, formatReading, recordingFor } from "./recordings.ts";
 import type { MachineSnapshot } from "./sim/snapshot.ts";
 
 export type Severity = "critical" | "warning" | "service" | "normal";
@@ -19,9 +19,14 @@ export function alarmOf(machine: MachineSnapshot): { severity: Severity; text: s
       text: machine.serviceSecondsLeft === null ? "Locked out for repair" : `In service, back in ${Math.ceil(machine.serviceSecondsLeft / 60)} min`,
     };
   }
-  if (machine.condition === "coolant") return { severity: "critical", text: `Coolant flow lost, ${celsius(machine.temperature)} and rising` };
-  if (machine.condition === "bearing") return { severity: "critical", text: `Bearing degrading, ${mmPerSecond(machine.vibration)} and rising` };
-  const readings = abnormalReadings(machine.temperature, machine.vibration);
+  const channels = channelsFor(machine.machineId);
+  const recording = recordingFor(machine.machineId);
+  if (machine.condition === "coolant") {
+    const what = recording ? recording.faultAlarm : "Coolant flow lost";
+    return { severity: "critical", text: `${what}, ${formatReading(channels.temperature, machine.temperature)} and rising` };
+  }
+  if (machine.condition === "bearing") return { severity: "critical", text: `Bearing degrading, ${formatReading(channels.vibration, machine.vibration)} and rising` };
+  const readings = abnormalChannels(machine.machineId, machine.temperature, machine.vibration);
   if (machine.status === "critical") {
     return { severity: "critical", text: readings.length ? `${readings.join(" and ")} above limit` : `Failure risk ${percent(machine.risk)}` };
   }

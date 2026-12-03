@@ -539,7 +539,143 @@ const welder: Builder = (kit) => {
   };
 };
 
-const builders: Record<MachineKind, Builder> = { mill, press, laser, robot, packer, molder, lathe, welder };
+/** Hydraulic CNC press brake: two C-frame uprights, a ram with the punch, a V-die and a back gauge. */
+const brake: Builder = (kit) => {
+  const { p, T } = kit;
+  const root = new T.Group();
+  const cylinderPaint = kit.own(p.dark);
+  for (const x of [-0.36, 0.36]) {
+    // C-frame upright, open towards the operator.
+    kit.box(root, 0.08, 0.78, 0.36, p.body, x, 0.39, -0.02);
+    kit.box(root, 0.08, 0.12, 0.12, p.body, x, 0.62, 0.2);
+    kit.box(root, 0.08, 0.22, 0.12, p.body, x, 0.11, 0.2);
+    kit.cyl(root, 0.045, 0.16, cylinderPaint, x, 0.86, 0.12);
+    kit.cyl(root, 0.03, 0.03, p.steel, x, 0.955, 0.12);
+  }
+  // Lower beam with the V-die along its top edge.
+  kit.box(root, 0.64, 0.24, 0.08, p.bodyShade, 0, 0.12, 0.17);
+  kit.box(root, 0.6, 0.03, 0.05, p.dark, 0, 0.255, 0.17);
+  kit.box(root, 0.58, 0.012, 0.012, p.rubber, 0, 0.272, 0.17);
+  // Ram with the punch, driven down by the two cylinders.
+  const ram = kit.group(root, 0, 0.62, 0.17);
+  kit.box(ram, 0.64, 0.2, 0.07, p.yellow);
+  kit.box(ram, 0.6, 0.04, 0.035, p.dark, 0, -0.12, 0);
+  const tip = kit.box(ram, 0.58, 0.02, 0.012, p.steel, 0, -0.15, 0);
+  tip.rotation.x = Math.PI / 4;
+  for (const x of [-0.36, 0.36]) kit.cyl(ram, 0.016, 0.26, p.steel, x, 0.2, -0.05);
+  // Back gauge: two fingers on a crossbar behind the die.
+  const gauge = kit.group(root, 0, 0.27, 0.05);
+  kit.box(gauge, 0.6, 0.025, 0.025, p.dark);
+  for (const x of [-0.16, 0.16]) kit.box(gauge, 0.03, 0.035, 0.05, p.steel, x, 0.012, 0.03);
+  // Front sheet supports.
+  for (const x of [-0.18, 0.18]) kit.box(root, 0.025, 0.012, 0.16, p.dark, x, 0.255, 0.3);
+  // The blank: two halves hinged on the bend line, so the flanges rise as the punch goes in.
+  const blank = kit.group(root, 0, 0.278, 0.17);
+  const flanges = [1, -1].map((side) => {
+    const hinge = kit.group(blank, 0, 0, 0);
+    kit.box(hinge, 0.4, 0.008, 0.11, p.partMetal, 0, 0, side * 0.055);
+    return { hinge, side };
+  });
+  // Hydraulic power pack and oil cooler beside the right upright.
+  const coolant = kit.group(root, 0.44, 0, -0.26);
+  kit.box(coolant, 0.08, 0.3, 0.14, p.body, 0, 0.15, 0);
+  for (let i = 0; i < 5; i++) kit.box(coolant, 0.085, 0.006, 0.12, p.dark, 0, 0.08 + i * 0.04, 0);
+  kit.cyl(coolant, 0.01, 0.6, p.hose, -0.06, 0.58, 0.1);
+  const panel = controlPanel(kit, root, -0.3, 0.38, 0.36, 0.3);
+
+  return {
+    root,
+    anchors: { panel, coolant, drive: ram, work: blank },
+    hot: [cylinderPaint],
+    smokeFrom: ram,
+    footprint: [0.92, 0.66],
+    height: 1.0,
+    update({ progress }) {
+      // Approach fast, bend slowly, hold, then return; the backgauge retracts after each bend.
+      const approach = phase(progress, 0.12, 0.3);
+      const bend = phase(progress, 0.3, 0.5);
+      const ret = phase(progress, 0.58, 0.8);
+      ram.position.y = 0.62 - 0.17 * approach - 0.03 * bend + 0.2 * ret;
+      if (ret > 0) ram.position.y = 0.42 + 0.2 * ret;
+      const angle = (Math.PI / 4) * bend * (1 - 0.08 * ret);
+      const removed = phase(progress, 0.82, 0.98);
+      flanges.forEach(({ hinge, side }) => (hinge.rotation.x = -side * angle));
+      blank.position.y = 0.278 - 0.02 * bend;
+      blank.position.z = 0.17 + 0.25 * removed + 0.25 * (1 - phase(progress, 0, 0.12)) * (progress < 0.12 ? 1 : 0);
+      blank.visible = removed < 0.95;
+      if (progress < 0.3) flanges.forEach(({ hinge }) => (hinge.rotation.x = 0));
+      gauge.position.z = 0.05 - 0.05 * phase(progress, 0.5, 0.6) + 0.05 * phase(progress, 0.85, 1);
+    },
+  };
+};
+
+/** Oil-injected screw air compressor package with its air receiver tank. */
+const compressor: Builder = (kit) => {
+  const { p, T } = kit;
+  const root = new T.Group();
+  const enclosure = kit.own(p.body);
+  // Acoustic enclosure with louvres.
+  kit.box(root, 0.44, 0.04, 0.4, p.dark, -0.14, 0.02, 0);
+  kit.box(root, 0.42, 0.46, 0.38, enclosure, -0.14, 0.27, 0);
+  for (let i = 0; i < 6; i++) kit.box(root, 0.3, 0.012, 0.004, p.dark, -0.14, 0.12 + i * 0.045, 0.192);
+  // Cooler fan in the roof.
+  kit.cyl(root, 0.13, 0.02, p.dark, -0.14, 0.505, 0);
+  const fan = kit.group(root, -0.14, 0.52, 0);
+  for (let i = 0; i < 5; i++) {
+    const blade = kit.box(fan, 0.11, 0.004, 0.035, p.steel, 0.055, 0, 0);
+    const holder = kit.group(fan, 0, 0, 0);
+    holder.rotation.y = (i * Math.PI * 2) / 5;
+    holder.add(blade);
+  }
+  kit.cyl(fan, 0.025, 0.02, p.steel);
+  // Motor on the side, the drive anchor.
+  const drive = kit.group(root, -0.4, 0, 0.06);
+  kit.cyl(drive, 0.07, 0.16, p.hose, 0, 0.16, 0, "x");
+  for (let i = 0; i < 6; i++) kit.box(drive, 0.15, 0.004, 0.012, p.dark, 0, 0.16 + 0.07 * Math.cos(i), 0.07 * Math.sin(i));
+  // Vertical air receiver with domed ends, linked by the discharge pipe.
+  const tank = kit.group(root, 0.27, 0, -0.02);
+  for (const [x, z] of [[-0.06, -0.06], [0.06, -0.06], [-0.06, 0.06], [0.06, 0.06]] as const) kit.cyl(tank, 0.01, 0.08, p.dark, x, 0.04, z);
+  kit.cyl(tank, 0.11, 0.5, p.body, 0, 0.36, 0);
+  const dome = new T.SphereGeometry(0.11, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const top = new T.Mesh(dome, p.body);
+  top.position.y = 0.61;
+  top.castShadow = true;
+  tank.add(top);
+  const bottom = new T.Mesh(dome, p.body);
+  bottom.rotation.x = Math.PI;
+  bottom.position.y = 0.11;
+  tank.add(bottom);
+  kit.cyl(tank, 0.012, 0.06, p.yellow, 0, 0.73, 0);
+  kit.cyl(root, 0.014, 0.28, p.steel, 0.07, 0.42, 0.0, "x");
+  // Pressure gauge on the receiver: the needle reads the work anchor.
+  const dial = kit.group(tank, 0, 0.5, 0.115);
+  kit.cyl(dial, 0.035, 0.012, p.steel, 0, 0, 0, "z");
+  const face = kit.cyl(dial, 0.03, 0.002, new T.MeshBasicMaterial({ color: 0xf1f2ee }), 0, 0, 0.007, "z");
+  face.castShadow = false;
+  const needle = kit.group(dial, 0, 0, 0.01);
+  kit.box(needle, 0.004, 0.025, 0.002, new T.MeshBasicMaterial({ color: 0xc62d1f }), 0, 0.011, 0);
+  // Oil cooler core behind the fan, the coolant anchor.
+  const coolant = kit.group(root, -0.14, 0.38, -0.2);
+  kit.box(coolant, 0.3, 0.16, 0.02, p.dark);
+  for (let i = 0; i < 8; i++) kit.box(coolant, 0.004, 0.15, 0.025, p.steel, -0.13 + i * 0.037, 0, 0);
+  const panel = controlPanel(kit, root, 0.06, 0.26, 0.3, 0);
+
+  return {
+    root,
+    anchors: { panel, coolant, drive, work: tank },
+    hot: [enclosure],
+    smokeFrom: fan,
+    footprint: [0.9, 0.56],
+    height: 0.75,
+    update({ running, dt, time, machine }) {
+      fan.rotation.y += dt * (running ? 18 * machine.speed : 0);
+      // Loaded/unloaded control: pressure swings in a narrow band while the compressor runs.
+      needle.rotation.z = running ? -0.6 + 0.25 * Math.sin(time * 0.6) : 0.9;
+    },
+  };
+};
+
+const builders: Record<MachineKind, Builder> = { mill, press, laser, robot, packer, molder, lathe, welder, brake, compressor };
 
 export function buildMachine(kit: Kit, kind: MachineKind): TwinModel {
   const model = builders[kind](kit);
