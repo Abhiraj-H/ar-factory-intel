@@ -23,7 +23,7 @@ export function AlarmStrip() {
         <p className="panel-empty">Connecting to the plant…</p>
       ) : alarms.length === 0 ? (
         <p className="panel-empty">
-          <Check size={18} aria-hidden="true" /> All eight machines are inside their limits.
+          <Check size={18} aria-hidden="true" /> All {plant.machines.length} machines are inside their limits.
         </p>
       ) : (
         <ul className="alarm-list">

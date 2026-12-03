@@ -7,13 +7,14 @@ import { Move3d, Rotate3d } from "lucide-react";
 import { AlarmStrip } from "./AlarmStrip";
 import { EventLog } from "./EventLog";
 import { HistoryChart } from "./HistoryChart";
-import { MachineFields, SeverityBand, StateChip } from "./MachinePlate";
+import { MachineFields, RecordedBadge, SeverityBand, StateChip } from "./MachinePlate";
 import { FaultButtons, RepairPanel, SpeedControl } from "./MachineControls";
 import { TwinViewer } from "./TwinViewer";
 import { alarmOf } from "@/lib/alarms";
 import { count, percent } from "@/lib/format";
 import { PLANT_MARKER_ID } from "@/lib/markers";
-import { lineFlow, lineIds, lineNames, machineSpecs, specFor } from "@/lib/plant";
+import { lineFlow, lineIds, lineNames, locationOf, machineSpecs, specFor, utilityIds } from "@/lib/plant";
+import { recordingFor } from "@/lib/recordings";
 import { useMachine, usePlant } from "@/lib/sim/store";
 
 export function TwinWorkspace({ targetId }: { targetId: string }) {
@@ -45,7 +46,7 @@ export function TwinWorkspace({ targetId }: { targetId: string }) {
           <TwinViewer targetId={targetId} onSelect={isPlant ? select : undefined} />
           <div className="viewer-caption plate">
             <h1>{isPlant ? "Plant 04 floor" : spec?.name}</h1>
-            <p className="stamp">{isPlant ? "3 lines · 8 machines · live" : `${spec?.machineId} · Line ${spec?.line} · live twin`}</p>
+            <p className="stamp">{isPlant ? `${lineIds.length} lines · ${machineSpecs.length} machines · live` : `${spec?.machineId} · ${spec ? locationOf(spec) : ""} · ${spec?.recording ? "real recorded data" : "live twin"}`}</p>
           </div>
           <p className="viewer-hint stamp">
             <span><Rotate3d size={16} aria-hidden="true" /> Drag to turn</span>
@@ -65,6 +66,7 @@ function MachineSide({ machineId }: { machineId: string }) {
   const spec = specFor(machineId);
   if (!spec) return null;
   const severity = machine ? alarmOf(machine).severity : "normal";
+  const recording = recordingFor(machineId);
   return (
     <>
       <article className="plate" data-severity={severity} aria-label={`${spec.name} live readings`}>
@@ -77,21 +79,28 @@ function MachineSide({ machineId }: { machineId: string }) {
           </div>
           <StateChip machine={machine} />
         </header>
-        <MachineFields machine={machine} />
+        <MachineFields machine={machine} machineId={machineId} />
+        <RecordedBadge machineId={machineId} />
       </article>
 
       {machine && (
         <section className="plate" aria-label="Simulation and repair">
           <div className="plate-section">
             <h3>Simulate a fault</h3>
-            <p>Watch the twin react: heat glow and smoke, shaking, the stack light, then a trip.</p>
+            <p>
+              {recording
+                ? `Replays the failure in the real recording, ${recording.faultSpeedup}× faster than it happened. Watch the readings climb, the stack light, then a trip.`
+                : "Watch the twin react: heat glow and smoke, shaking, the stack light, then a trip."}
+            </p>
             <FaultButtons machine={machine} />
           </div>
-          <div className="plate-section">
-            <h3>What if it ran faster?</h3>
-            <p>Higher speed makes more parts and more heat and wear, so risk climbs.</p>
-            <SpeedControl machine={machine} />
-          </div>
+          {!recording && (
+            <div className="plate-section">
+              <h3>What if it ran faster?</h3>
+              <p>Higher speed makes more parts and more heat and wear, so risk climbs.</p>
+              <SpeedControl machine={machine} />
+            </div>
+          )}
           <div className="plate-section">
             <RepairPanel machine={machine} />
           </div>
@@ -100,8 +109,8 @@ function MachineSide({ machineId }: { machineId: string }) {
 
       <section className="plate" aria-labelledby="history-title">
         <header className="panel-head">
-          <h2 id="history-title">Last 14 days</h2>
-          <span className="stamp">Daily readings</span>
+          <h2 id="history-title">{recording ? "Recorded history" : "Last 14 days"}</h2>
+          <span className="stamp">{recording?.id === "hydraulic" ? "Whole rig experiment, 14 blocks" : recording ? "Daily means, real dates" : "Daily readings"}</span>
         </header>
         <div className="plate-section">
           <HistoryChart machineId={machineId} />
@@ -118,7 +127,7 @@ function PlantSide() {
       <AlarmStrip />
       <section className="plate" aria-labelledby="lines-title">
         <header className="panel-head">
-          <h2 id="lines-title">Lines</h2>
+          <h2 id="lines-title">Lines and utilities</h2>
           <span className="stamp">{plant ? `${count(plant.totals.good)} good parts` : ""}</span>
         </header>
         <ul className="line-summary">
@@ -136,6 +145,21 @@ function PlantSide() {
                 <span className="count-figure">
                   {snapshot ? count(snapshot.shipped) : "—"}
                   <span className="stamp"> shipped</span>
+                </span>
+              </li>
+            );
+          })}
+          {utilityIds.map((machineId) => {
+            const machine = plant?.machines.find((item) => item.machineId === machineId);
+            return (
+              <li key={machineId}>
+                <span className="line-letter" aria-hidden="true">U</span>
+                <span>
+                  <strong>{specFor(machineId)?.name}</strong>
+                  <span className="stamp">Availability {machine ? percent(machine.oee) : "—"}</span>
+                </span>
+                <span className="count-figure">
+                  <span className="stamp">utility</span>
                 </span>
               </li>
             );

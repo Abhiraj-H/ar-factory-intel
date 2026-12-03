@@ -6,10 +6,12 @@ import { Gauge } from "./Gauge";
 import { Field, SeverityBand, StateChip } from "./MachinePlate";
 import { FaultButtons, RepairPanel, SpeedControl } from "./MachineControls";
 import { alarmOf, severityRank } from "@/lib/alarms";
-import { celsius, count, mmPerSecond, percent } from "@/lib/format";
+import { count, percent } from "@/lib/format";
 import { PLANT_MARKER_ID, markerTargets } from "@/lib/markers";
 import { specFor } from "@/lib/plant";
-import { ATTENTION_RISK, CRITICAL_RISK, TEMPERATURE_LIMIT, VIBRATION_LIMIT } from "@/lib/risk";
+import { ATTENTION_RISK, CRITICAL_RISK } from "@/lib/risk";
+import { channelsFor, formatReading } from "@/lib/recordings";
+import { ReadingField } from "./MachinePlate";
 import { useMachine, usePlant, useRepairGuide } from "@/lib/sim/store";
 import { requestCameraInPageOrientation, tuneArSession } from "@/lib/twin/arjs";
 import { useAFrame } from "@/lib/twin/useAFrame";
@@ -145,7 +147,7 @@ export function Scanner() {
             >
               <a-entity twin-stage="">
                 {targetId === PLANT_MARKER_ID ? (
-                  <a-entity forgesight-plant="" scale="0.6 0.6 0.6" />
+                  <a-entity forgesight-plant="" scale="0.45 0.45 0.45" />
                 ) : (
                   <a-entity forgesight-twin={`machine: ${targetId}`} />
                 )}
@@ -234,14 +236,11 @@ function followTag(scene: SceneWithCamera, focus: HTMLDivElement, targetId: stri
 
 function CompactFields({ machineId }: { machineId: string }) {
   const m = useMachine(machineId);
+  const channels = channelsFor(machineId);
   return (
     <dl className="plate-fields">
-      <Field label="Temp" value={m ? celsius(m.temperature) : "—"} alarm={m ? m.temperature >= TEMPERATURE_LIMIT : false}>
-        <Gauge value={m ? (m.temperature - 20) / 90 : null} limit={(TEMPERATURE_LIMIT - 20) / 90} label="Temperature" />
-      </Field>
-      <Field label="Vibration" value={m ? mmPerSecond(m.vibration) : "—"} alarm={m ? m.vibration >= VIBRATION_LIMIT : false}>
-        <Gauge value={m ? m.vibration / 8 : null} limit={VIBRATION_LIMIT / 8} label="Vibration" />
-      </Field>
+      <ReadingField channel={channels.temperature} value={m ? m.temperature : null} />
+      <ReadingField channel={channels.vibration} value={m ? m.vibration : null} />
       <Field label="Risk" value={m ? percent(m.risk) : "—"} alarm={m?.status === "critical"}>
         <Gauge value={m?.risk ?? null} warn={ATTENTION_RISK} limit={CRITICAL_RISK} label="Failure risk" />
       </Field>
@@ -319,10 +318,11 @@ function MachineSheet({ machineId, tracking, onClose, closeLabel }: { machineId:
 /** One ruled line of the readings that matter most, for the peek state of the sheet. */
 function Readout({ machineId }: { machineId: string }) {
   const m = useMachine(machineId);
+  const { temperature, vibration } = channelsFor(machineId);
   return (
     <dl className="sheet-readout">
-      <div data-alarm={m && m.temperature >= TEMPERATURE_LIMIT ? true : undefined}><dt>Temp</dt><dd>{m ? celsius(m.temperature) : "—"}</dd></div>
-      <div data-alarm={m && m.vibration >= VIBRATION_LIMIT ? true : undefined}><dt>Vib</dt><dd>{m ? mmPerSecond(m.vibration) : "—"}</dd></div>
+      <div data-alarm={m && m.temperature >= temperature.alarm ? true : undefined}><dt>{temperature.short}</dt><dd>{m ? formatReading(temperature, m.temperature) : "—"}</dd></div>
+      <div data-alarm={m && m.vibration >= vibration.alarm ? true : undefined}><dt>{vibration.short}</dt><dd>{m ? formatReading(vibration, m.vibration) : "—"}</dd></div>
       <div data-alarm={m?.status === "critical" || undefined}><dt>Risk</dt><dd>{m ? percent(m.risk) : "—"}</dd></div>
       <div><dt>OEE</dt><dd>{m ? percent(m.oee) : "—"}</dd></div>
     </dl>

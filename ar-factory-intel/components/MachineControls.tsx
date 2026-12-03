@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Cog, Hand, Snowflake, Wrench, X } fro
 import { alarmOf } from "@/lib/alarms";
 import { MAX_SPEED, MIN_SPEED } from "@/lib/sim/engine";
 import { repairSteps, repairTitle } from "@/lib/sim/procedures";
+import { recordingFor } from "@/lib/recordings";
 import { plantActions, useRepairGuide } from "@/lib/sim/store";
 import type { MachineSnapshot } from "@/lib/sim/snapshot";
 
@@ -16,9 +17,14 @@ const faults = [
 
 export function FaultButtons({ machine, layout = "row", onDone }: { machine: MachineSnapshot; layout?: "row" | "menu"; onDone?: () => void }) {
   const busy = machine.state === "fault" || machine.state === "maintenance" || machine.condition !== null;
+  // A recorded machine offers the failure its recording holds, plus a jam, which needs no sensor data.
+  const recording = recordingFor(machine.machineId);
+  const available = recording
+    ? [{ id: "coolant" as const, label: recording.faultLabel, detail: recording.faultDetail, Icon: Snowflake }, faults[2]]
+    : faults;
   return (
     <div className={layout === "menu" ? "fault-menu" : "control-row"}>
-      {faults.map(({ id, label, detail, Icon }) => (
+      {available.map(({ id, label, detail, Icon }) => (
         <button
           key={id}
           type="button"
@@ -42,6 +48,7 @@ export function FaultButtons({ machine, layout = "row", onDone }: { machine: Mac
 export function SpeedControl({ machine }: { machine: MachineSnapshot }) {
   const id = `speed-${machine.machineId}`;
   const stopped = machine.state === "fault" || machine.state === "maintenance";
+  if (machine.recorded) return <p className="stamp control-note">Speed is fixed: this machine replays a real recording.</p>;
   return (
     <div className="speed-control">
       <label className="stamp" htmlFor={id}>Speed</label>

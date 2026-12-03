@@ -6,6 +6,7 @@ import {
   calculateFailureProbability,
   statusFromProbability,
 } from "./risk.ts";
+import { channelsFor } from "./recordings.ts";
 import type { Machine } from "./types";
 
 const machines: Machine[] = JSON.parse(
@@ -40,7 +41,8 @@ describe("abnormalReadings", () => {
   it("lists only the readings at or above their limits", () => {
     assert.deepEqual(abnormalReadings(60, 2), []);
     assert.deepEqual(abnormalReadings(82, 2), ["Temperature"]);
-    assert.deepEqual(abnormalReadings(60, 4), ["Vibration"]);
+    assert.deepEqual(abnormalReadings(60, 4.4), []);
+    assert.deepEqual(abnormalReadings(60, 4.5), ["Vibration"]);
     assert.deepEqual(abnormalReadings(90, 5), ["Temperature", "Vibration"]);
   });
 });
@@ -48,7 +50,7 @@ describe("abnormalReadings", () => {
 describe("demo dataset", () => {
   for (const machine of machines) {
     it(`${machine.machineId} stores a risk score and status that match the model`, () => {
-      const expected = calculateFailureProbability(machine.temperature, machine.vibration, machine.oee);
+      const expected = calculateFailureProbability(machine.temperature, machine.vibration, machine.oee, channelsFor(machine.machineId));
       assert.equal(machine.failureProbability, expected);
       assert.equal(machine.status, statusFromProbability(expected));
       assert.equal(machine.history.length, 14);

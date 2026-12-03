@@ -47,7 +47,7 @@ export function TwinViewer({ targetId, onSelect }: { targetId: string; onSelect?
       </a-entity>
       <a-circle radius="6" rotation="-90 0 0" position="0 -0.003 0" color="#a4a8a1" shadow="receive: true" />
       {isPlant ? (
-        <a-entity camera="fov: 42" position={narrow ? "0 2.9 3.3" : "0 1.75 2.0"} rotation="-40 0 0" look-controls="enabled: false" wasd-controls="enabled: false" />
+        <a-entity camera="fov: 42" position={narrow ? "0 3.7 4.2" : "0 2.15 2.5"} rotation="-40 0 0" look-controls="enabled: false" wasd-controls="enabled: false" />
       ) : (
         <a-entity camera="fov: 38" position={narrow ? "0 1.05 2.35" : "0 0.86 1.85"} rotation="-15 0 0" look-controls="enabled: false" wasd-controls="enabled: false" />
       )}

@@ -17,6 +17,8 @@ const nouns: Record<MachineKind, Nouns> = {
   molder: { work: "mould", drive: "toggle clamp", coolant: "mould cooling manifold" },
   lathe: { work: "chuck and turret", drive: "spindle bearing", coolant: "coolant nozzle" },
   welder: { work: "welding torch", drive: "joint 3 gearbox", coolant: "torch water cooler" },
+  brake: { work: "punch and V-die", drive: "ram cylinders", coolant: "hydraulic oil cooler" },
+  compressor: { work: "air receiver and drain", drive: "motor and air end", coolant: "oil cooler and fan" },
 };
 
 export type RepairReason = FaultKind | "service";

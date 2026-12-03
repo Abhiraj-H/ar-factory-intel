@@ -40,7 +40,8 @@ describe("plant simulation", () => {
       for (const value of [machine.availability, machine.performance, machine.quality, machine.oee]) {
         assert.ok(value >= 0 && value <= 1, `${machine.machineId} ${value}`);
       }
-      assert.ok(machine.good > 1000, `${machine.machineId} produced ${machine.good}`);
+      // Utilities make no parts.
+      if (machine.line !== null) assert.ok(machine.good > 1000, `${machine.machineId} produced ${machine.good}`);
     }
   });
 

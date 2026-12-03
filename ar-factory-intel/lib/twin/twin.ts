@@ -1,6 +1,6 @@
 import type * as ThreeModule from "three";
 import type { MachineKind } from "../plant.ts";
-import { TEMPERATURE_LIMIT } from "../risk.ts";
+import { channelsFor } from "../recordings.ts";
 import type { MachineRuntime } from "../sim/engine.ts";
 import type { TwinAnchor } from "../sim/procedures.ts";
 import { Kit, softDotTexture, stripeTexture } from "./kit.ts";
@@ -201,15 +201,20 @@ export function createTwin(T: Three, kind: MachineKind, options: TwinOptions = {
         lamps[name].opacity = on[name] ? 1 : 0.55;
       }
 
-      // Heat glow on the hottest parts as temperature climbs past normal running.
-      const heat = Math.min(1, Math.max(0, (machine.temperature - 66) / 28));
+      // Heat glow on the hottest parts as temperature climbs from its alarm level towards a trip.
+      const channels = channelsFor(machine.spec.machineId);
+      const hot = channels.temperature;
+      const glowFrom = hot.alarm - (hot.alarm - hot.low) * 0.5;
+      const heat = Math.min(1, Math.max(0, (machine.temperature - glowFrom) / ((hot.trip ?? hot.high) - glowFrom)));
       for (const material of model.hot) {
         material.emissive.setRGB(1, 0.24, 0.05);
         material.emissiveIntensity = heat * heat * 1.6;
       }
 
       // Vibration above normal shakes the whole machine while it runs.
-      const shake = running ? Math.max(0, machine.vibration - 2.4) * 0.0032 : 0;
+      const shakeChannel = channels.vibration;
+      const shakeFrom = shakeChannel.unit === "mm/s" ? shakeChannel.alarm * 0.53 : Infinity;
+      const shake = running ? Math.max(0, machine.vibration - shakeFrom) * 0.0032 * (4.5 / shakeChannel.alarm) : 0;
       body.position.set((Math.random() - 0.5) * shake, 0, (Math.random() - 0.5) * shake);
 
       // Sparks.
@@ -246,7 +251,7 @@ export function createTwin(T: Three, kind: MachineKind, options: TwinOptions = {
       sparkGeometry.attributes.color.needsUpdate = true;
 
       // Smoke once the machine is over its temperature limit.
-      const smoking = machine.temperature >= TEMPERATURE_LIMIT;
+      const smoking = machine.temperature >= hot.alarm;
       if (smoking) {
         smokeDebt += dt * (2 + heat * 6);
         while (smokeDebt >= 1) {

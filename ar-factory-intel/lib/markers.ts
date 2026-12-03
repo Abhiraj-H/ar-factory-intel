@@ -6,7 +6,7 @@ export const PLANT_MARKER_ID = "PLANT";
 export type MarkerTarget = { targetId: string; code: number };
 
 export const markerTargets: MarkerTarget[] = [
-  ...Array.from({ length: 8 }, (_, index) => ({
+  ...Array.from({ length: 10 }, (_, index) => ({
     targetId: `MACHINE-${String(index + 1).padStart(2, "0")}`,
     code: index + 1,
   })),

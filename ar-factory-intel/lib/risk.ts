@@ -1,8 +1,14 @@
 import type { MachineStatus } from "./types";
 
-// Readings at or above these limits are flagged as outside the safe operating range.
+// Readings at or above these limits are flagged as outside the safe operating range, and at the
+// trip levels the simulated machines stop. Vibration follows the zone boundaries of ISO 10816-3
+// for group 2 machines (15-300 kW) on flexible supports: B/C 4.5 mm/s (alarm), C/D 7.1 mm/s (trip).
+// The temperature limits are the plant's own settings for the simulated machines; the recorded
+// machines carry limits derived from their datasets (lib/recordings.ts).
 export const TEMPERATURE_LIMIT = 82;
-export const VIBRATION_LIMIT = 4;
+export const TRIP_TEMPERATURE = 96;
+export const VIBRATION_LIMIT = 4.5;
+export const TRIP_VIBRATION = 7.1;
 
 export const CRITICAL_RISK = 0.58;
 export const ATTENTION_RISK = 0.35;
@@ -16,13 +22,19 @@ export const statusAccent: Record<MachineStatus, string> = {
 export const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
 
+/** Healthy (low) and failing (high) reference points that each reading is normalised between. */
+export type RiskScale = { temperature: { low: number; high: number }; vibration: { low: number; high: number } };
+
+export const defaultRiskScale: RiskScale = { temperature: { low: 45, high: 95 }, vibration: { low: 0.5, high: 6 } };
+
 export function calculateFailureProbability(
   temperature: number,
   vibration: number,
   oee: number,
+  scale: RiskScale = defaultRiskScale,
 ) {
-  const normalizedTemp = clamp((temperature - 45) / 50);
-  const normalizedVibration = clamp((vibration - 0.5) / 5.5);
+  const normalizedTemp = clamp((temperature - scale.temperature.low) / (scale.temperature.high - scale.temperature.low));
+  const normalizedVibration = clamp((vibration - scale.vibration.low) / (scale.vibration.high - scale.vibration.low));
   return Number(
     clamp(
       0.4 * normalizedTemp +

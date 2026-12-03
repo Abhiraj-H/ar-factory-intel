@@ -1,4 +1,4 @@
-import { TEMPERATURE_LIMIT, VIBRATION_LIMIT } from "../risk.ts";
+import { channelsFor, formatReading } from "../recordings.ts";
 import type { MachineRuntime } from "../sim/engine.ts";
 
 export const LABEL_WIDTH = 1024;
@@ -74,7 +74,8 @@ export function drawMachineLabel(canvas: HTMLCanvasElement, machine: MachineRunt
   context.fillText(spec.name, 56, top + 62);
   context.font = `600 38px ${font}`;
   context.fillStyle = colours.muted;
-  const id = `${spec.machineId} · LINE ${spec.line}`;
+  const id = `${spec.machineId} · ${spec.line ? `LINE ${spec.line}` : "UTILITY"}`;
+  const channels = channelsFor(spec.machineId);
   context.fillText(id, w - 56 - context.measureText(id).width, top + 58);
 
   const rowTop = top + 98;
@@ -87,8 +88,8 @@ export function drawMachineLabel(canvas: HTMLCanvasElement, machine: MachineRunt
 
   const fields: [label: string, value: string, alarm: boolean][] = [
     ["STATE", stateLabel[machine.state], fault],
-    ["TEMP", `${machine.temperature.toFixed(1)} °C`, machine.temperature >= TEMPERATURE_LIMIT],
-    ["VIBRATION", `${machine.vibration.toFixed(1)} mm/s`, machine.vibration >= VIBRATION_LIMIT],
+    [channels.temperature.short.toUpperCase(), formatReading(channels.temperature, machine.temperature), machine.temperature >= channels.temperature.alarm],
+    [channels.vibration.short.toUpperCase(), formatReading(channels.vibration, machine.vibration), machine.vibration >= channels.vibration.alarm],
     ["RISK", `${Math.round(machine.risk * 100)}%`, machine.status === "critical"],
   ];
   const columns = [56, 340, 560, 820];
